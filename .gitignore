@@ -1,0 +1,26 @@
+# Java / Maven
+target/
+*.class
+*.jar
+build/
+
+# Node / Angular
+node_modules/
+dist/
+.angular/
+coverage/
+*.log
+
+# Secrets / env (keep the template tracked)
+.env
+.env.*
+!.env.example
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp
