@@ -1,0 +1,698 @@
+openapi: 3.0.3
+info:
+  title: CVFit API
+  version: 1.2.0
+  description: >
+    Stateless API for CV-to-job matching and recruiter intro generation.
+    Nothing is stored; CV and job description content is never logged.
+servers:
+  - url: /api/v1
+paths:
+  /analyses:
+    post:
+      operationId: createAnalysis
+      summary: Analyze a CV against a job description and generate a default intro paragraph
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [cvFile, jobDescription, consent]
+              properties:
+                cvFile:
+                  type: string
+                  format: binary
+                  description: PDF or DOCX, max 5 MB (type verified by content)
+                jobDescription:
+                  type: string
+                  minLength: 100
+                  maxLength: 15000
+                consent:
+                  type: boolean
+                  description: Must be true (FR-021b)
+                introOptions:
+                  $ref: '#/components/schemas/IntroOptions'
+                option:
+                  type: string
+                  enum: [CLAUDE, LOCAL, GEMINI]
+                  description: Server-side analysis option (002); default is the operator default
+                trainingConsent:
+                  type: boolean
+                  description: Required true when the option requires training-use consent (002, FR-008)
+            encoding:
+              introOptions:
+                contentType: application/json
+      responses:
+        '200':
+          description: Analysis completed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AnalysisResult' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '413': { $ref: '#/components/responses/Problem' }
+        '415': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '502': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
+  /intros:
+    post:
+      operationId: createIntro
+      summary: Regenerate the intro paragraph from previously returned profiles
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [candidateProfile, jobProfile, options]
+              properties:
+                candidateProfile: { $ref: '#/components/schemas/CandidateProfile' }
+                jobProfile: { $ref: '#/components/schemas/JobProfile' }
+                options: { $ref: '#/components/schemas/IntroOptions' }
+                option: { type: string, enum: [CLAUDE, LOCAL, GEMINI] }
+                trainingConsent: { type: boolean }
+      responses:
+        '200':
+          description: New intro paragraph
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IntroParagraph' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '502': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
+  /options:
+    get:
+      operationId: listOptions
+      summary: Analysis options enabled on this server, with current availability
+      responses:
+        '200':
+          description: Enabled options (only enabled ones are listed)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AnalysisOption'
+  /manual-prompts:
+    post:
+      operationId: createManualPrompt
+      summary: Build the copy-paste prompt for "Use your own AI" / "Open in Claude"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - cvFile
+              - jobDescription
+              - consent
+              - option
+              properties:
+                cvFile:
+                  type: string
+                  format: binary
+                jobDescription:
+                  type: string
+                  minLength: 100
+                  maxLength: 15000
+                consent:
+                  type: boolean
+                option:
+                  type: string
+                  enum:
+                  - MANUAL
+                  - OPEN_IN_CLAUDE
+                introOptions:
+                  $ref: '#/components/schemas/IntroOptions'
+      responses:
+        '200':
+          description: Prompt ready
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ManualPrompt'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '413':
+          $ref: '#/components/responses/Problem'
+        '415':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/Problem'
+  /manual-analyses:
+    post:
+      operationId: createManualAnalysis
+      summary: Validate the pasted AI answer and return normal results
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - option
+              - cvText
+              - introOptions
+              - answer
+              properties:
+                option:
+                  type: string
+                  enum:
+                  - MANUAL
+                  - OPEN_IN_CLAUDE
+                cvText:
+                  type: string
+                  maxLength: 50000
+                introOptions:
+                  $ref: '#/components/schemas/IntroOptions'
+                answer:
+                  type: string
+                  maxLength: 100000
+      responses:
+        '200':
+          description: Results (same shape as POST /analyses)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalysisResult'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/Problem'
+  /manual-prompts/intro:
+    post:
+      operationId: createManualIntroPrompt
+      summary: Build a copy-paste prompt to regenerate the intro
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - candidateProfile
+              - jobProfile
+              - options
+              properties:
+                candidateProfile:
+                  $ref: '#/components/schemas/CandidateProfile'
+                jobProfile:
+                  $ref: '#/components/schemas/JobProfile'
+                options:
+                  $ref: '#/components/schemas/IntroOptions'
+      responses:
+        '200':
+          description: Prompt
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - prompt
+                properties:
+                  prompt:
+                    type: string
+        '400':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/Problem'
+  /manual-intros:
+    post:
+      operationId: createManualIntro
+      summary: Validate a pasted intro answer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - answer
+              - options
+              properties:
+                answer:
+                  type: string
+                  maxLength: 20000
+                options:
+                  $ref: '#/components/schemas/IntroOptions'
+      responses:
+        '200':
+          description: Intro
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntroParagraph'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/Problem'
+  /power-cvs:
+    post:
+      operationId: createPowerCv
+      summary: Tailor a LaTeX CV to a job with a server-side AI option
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [texFile, jobDescription, consent]
+              properties:
+                texFile: { type: string, format: binary, description: 'Single .tex file, UTF-8, ≤ 5 MB' }
+                jobDescription: { type: string, minLength: 100, maxLength: 15000 }
+                consent: { type: boolean }
+                option: { type: string, enum: [CLAUDE, LOCAL, GEMINI], description: 'Default: operator default server option' }
+                trainingConsent: { type: boolean }
+      responses:
+        '200':
+          description: Tailoring done (may contain 0 changes)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PowerResult' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '413': { $ref: '#/components/responses/Problem' }
+        '415': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '502': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
+  /power-manual-prompts:
+    post:
+      operationId: createPowerManualPrompt
+      summary: Build the copy-paste prompt to tailor a LaTeX CV with your own AI
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [texFile, jobDescription, consent, option]
+              properties:
+                texFile: { type: string, format: binary }
+                jobDescription: { type: string, minLength: 100, maxLength: 15000 }
+                consent: { type: boolean }
+                option: { type: string, enum: [MANUAL, OPEN_IN_CLAUDE] }
+      responses:
+        '200':
+          description: Prompt ready
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PowerManualPrompt' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '413': { $ref: '#/components/responses/Problem' }
+        '415': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+  /power-manual-results:
+    post:
+      operationId: createPowerManualResult
+      summary: Validate the pasted AI answer and return the tailoring result
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PowerManualResultRequest' }
+      responses:
+        '200':
+          description: Tailoring done
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PowerResult' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '415': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+components:
+  responses:
+    Problem:
+      description: Error (RFC 7807)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    RateLimited:
+      description: Too many requests
+      headers:
+        Retry-After:
+          schema: { type: integer }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+  schemas:
+    Problem:
+      type: object
+      required: [type, title, status, code, detail]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string, description: Plain-language message with a next step }
+        code:
+          type: string
+          description: Stable error code
+          enum:
+            - CV_FILE_MISSING            # 400
+            - CONSENT_REQUIRED           # 400
+            - JOB_DESCRIPTION_EMPTY      # 400
+            - JOB_DESCRIPTION_TOO_SHORT  # 400
+            - JOB_DESCRIPTION_TOO_LONG   # 400
+            - INVALID_INTRO_REQUEST      # 400
+            - FILE_TOO_LARGE             # 413
+            - UNSUPPORTED_FORMAT         # 415
+            - UNREADABLE_FILE            # 422 (corrupt, encrypted)
+            - EMPTY_CV_TEXT              # 422 (empty or image-only)
+            - OPTION_NOT_ENABLED         # 400 (002)
+            - TRAINING_CONSENT_REQUIRED  # 400 (002)
+            - MANUAL_ANSWER_EMPTY        # 400 (002)
+            - MANUAL_ANSWER_TOO_LONG     # 400 (002)
+            - MANUAL_ANSWER_INVALID      # 422 (002)
+            - NOT_LATEX                  # 415 (004)
+            - LATEX_NO_CV_CONTENT        # 422 (004)
+            - LATEX_UNSAFE_TO_EDIT       # 422 (004)
+            - RATE_LIMITED               # 429
+            - AI_INVALID_OUTPUT          # 502 (after retries)
+            - AI_UNAVAILABLE             # 503
+        retryAfterSeconds: { type: integer }
+        instance: { type: string }
+        option: { type: string, description: Which analysis option failed (002) }
+        reason:
+          type: string
+          enum: [NOT_JSON, MISSING_FIELDS, UNKNOWN_REQUIREMENT, INCOMPLETE_ASSESSMENTS, INTRO_LINES]
+    IntroOptions:
+      type: object
+      properties:
+        tone: { type: string, enum: [FORMAL, FRIENDLY, CONFIDENT], default: FORMAL }
+        lines: { type: integer, enum: [2, 4], default: 4 }
+        language: { type: string, enum: [EN, AR], default: EN }
+        format: { type: string, enum: [EMAIL_OPENER, LINKEDIN_MESSAGE, COVER_NOTE], default: EMAIL_OPENER }
+    IntroParagraph:
+      type: object
+      required: [text, options]
+      properties:
+        text: { type: string, maxLength: 900 }
+        options: { $ref: '#/components/schemas/IntroOptions' }
+    CandidateProfile:
+      type: object
+      required: [skills, experience, education, certifications, languages]
+      properties:
+        headline: { type: string, nullable: true, maxLength: 200 }
+        totalYearsExperience: { type: number, nullable: true, minimum: 0, maximum: 60 }
+        skills:
+          type: array
+          maxItems: 80
+          items:
+            type: object
+            required: [name, evidence]
+            properties:
+              name: { type: string, maxLength: 100 }
+              evidence: { type: string, maxLength: 300 }
+        experience:
+          type: array
+          maxItems: 30
+          items:
+            type: object
+            properties:
+              title: { type: string, nullable: true }
+              organization: { type: string, nullable: true }
+              start: { type: string, nullable: true }
+              end: { type: string, nullable: true }
+              highlights: { type: array, maxItems: 10, items: { type: string, maxLength: 300 } }
+        education:
+          type: array
+          maxItems: 10
+          items:
+            type: object
+            properties:
+              degree: { type: string, nullable: true }
+              field: { type: string, nullable: true }
+              institution: { type: string, nullable: true }
+              year: { type: string, nullable: true }
+        certifications: { type: array, maxItems: 30, items: { type: string } }
+        languages: { type: array, maxItems: 15, items: { type: string } }
+    JobProfile:
+      type: object
+      required: [seniority, requirements, keywords]
+      properties:
+        title: { type: string, nullable: true, maxLength: 200 }
+        seniority: { type: string, enum: [JUNIOR, MID, SENIOR, LEAD, UNKNOWN] }
+        requirements:
+          type: array
+          minItems: 1
+          maxItems: 40
+          items: { $ref: '#/components/schemas/JobRequirement' }
+        keywords:
+          type: array
+          maxItems: 25
+          items:
+            type: object
+            required: [term, variants]
+            properties:
+              term: { type: string, maxLength: 60 }
+              variants: { type: array, maxItems: 3, items: { type: string, maxLength: 60 } }
+    JobRequirement:
+      type: object
+      required: [id, text, category, priority]
+      properties:
+        id: { type: string, pattern: '^R([1-9]|[1-3][0-9]|40)$' }
+        text: { type: string, maxLength: 300 }
+        category: { type: string, enum: [SKILLS, EXPERIENCE, EDUCATION] }
+        priority: { type: string, enum: [MUST, NICE] }
+    CategoryScore:
+      type: object
+      required: [category, weight, assessed, reasons]
+      properties:
+        category: { type: string, enum: [SKILLS, EXPERIENCE, EDUCATION, KEYWORDS] }
+        score: { type: integer, nullable: true, minimum: 0, maximum: 100 }
+        weight: { type: number }
+        assessed: { type: boolean }
+        reasons: { type: array, maxItems: 3, items: { type: string } }
+    AnalysisResult:
+      type: object
+      required: [overallScore, capApplied, breakdown, matched, gaps, suggestions, missingKeywords,
+                 intro, candidateProfile, jobProfile, option, unverifiedCitations]
+      properties:
+        overallScore: { type: integer, minimum: 0, maximum: 100 }
+        capApplied: { type: boolean }
+        capReason: { type: string, nullable: true }
+        breakdown:
+          type: array
+          minItems: 4
+          maxItems: 4
+          items: { $ref: '#/components/schemas/CategoryScore' }
+        matched:
+          type: array
+          items:
+            type: object
+            required: [requirementId, requirement, priority, status, cvEvidence]
+            properties:
+              requirementId: { type: string }
+              requirement: { type: string }
+              priority: { type: string, enum: [MUST, NICE] }
+              status: { type: string, enum: [MET, PARTIAL] }
+              cvEvidence: { type: string }
+        gaps:
+          type: array
+          items:
+            type: object
+            required: [requirementId, requirement, priority]
+            properties:
+              requirementId: { type: string }
+              requirement: { type: string }
+              priority: { type: string, enum: [MUST, NICE] }
+              note: { type: string, nullable: true }
+        suggestions:
+          type: array
+          maxItems: 10
+          items:
+            type: object
+            required: [type, text]
+            properties:
+              type: { type: string, enum: [REORDER, REPHRASE, HIGHLIGHT, ADD_IF_TRUE] }
+              text: { type: string, maxLength: 300 }
+              relatedRequirementId: { type: string, nullable: true }
+        missingKeywords: { type: array, items: { type: string } }
+        intro: { $ref: '#/components/schemas/IntroParagraph' }
+        candidateProfile: { $ref: '#/components/schemas/CandidateProfile' }
+        jobProfile: { $ref: '#/components/schemas/JobProfile' }
+        option: { type: string, enum: [CLAUDE, LOCAL, GEMINI, MANUAL, OPEN_IN_CLAUDE] }
+        unverifiedCitations: { type: integer, minimum: 0 }
+    AnalysisOption:
+      type: object
+      required:
+      - id
+      - name
+      - description
+      - kind
+      - recipient
+      - requiresTrainingConsent
+      - available
+      - isDefault
+      properties:
+        id:
+          type: string
+          enum:
+          - CLAUDE
+          - LOCAL
+          - GEMINI
+          - MANUAL
+          - OPEN_IN_CLAUDE
+        name:
+          type: string
+        description:
+          type: string
+        kind:
+          type: string
+          enum:
+          - SERVER
+          - MANUAL
+        recipient:
+          type: string
+        requiresTrainingConsent:
+          type: boolean
+        available:
+          type: boolean
+        unavailableReason:
+          type: string
+          nullable: true
+        isDefault:
+          type: boolean
+    ManualPrompt:
+      type: object
+      required:
+      - prompt
+      - cvText
+      - introOptions
+      - claudeDesktopUrl
+      - claudeWebUrl
+      - promptChars
+      properties:
+        prompt:
+          type: string
+        cvText:
+          type: string
+        introOptions:
+          $ref: '#/components/schemas/IntroOptions'
+        claudeDesktopUrl:
+          type: string
+        claudeWebUrl:
+          type: string
+        promptChars:
+          type: integer
+    PowerResult:
+      type: object
+      required: [option, document, requirements, changes, gaps, summary, notes]
+      properties:
+        option: { type: string }
+        document: { $ref: '#/components/schemas/DocumentModel' }
+        requirements: { type: array, items: { $ref: '#/components/schemas/RequirementCoverage' } }
+        changes: { type: array, items: { $ref: '#/components/schemas/Change' } }
+        gaps: { type: array, items: { $ref: '#/components/schemas/PowerGap' } }
+        summary: { $ref: '#/components/schemas/PowerSummary' }
+        notes: { type: array, items: { type: string } }
+    DocumentModel:
+      type: object
+      required: [pieces, segments, groups]
+      properties:
+        pieces: { type: array, items: { $ref: '#/components/schemas/Piece' } }
+        segments:
+          type: array
+          items:
+            type: object
+            required: [id, original, locked]
+            properties:
+              id: { type: string, example: S12 }
+              original: { type: string }
+              locked: { type: boolean }
+        groups:
+          type: array
+          items:
+            type: object
+            required: [id, items, separators]
+            properties:
+              id: { type: string, example: G3 }
+              separators:
+                type: array
+                description: Whitespace between item slots (items − 1); stays in place when items move
+                items: { type: string }
+              items:
+                type: array
+                items:
+                  type: object
+                  required: [id, pieces]
+                  properties:
+                    id: { type: string, example: G3.2 }
+                    pieces: { type: array, items: { $ref: '#/components/schemas/Piece' } }
+    Piece:
+      type: object
+      required: [kind]
+      description: Exactly one of text / segmentId / groupId is set, matching kind.
+      properties:
+        kind: { type: string, enum: [FIXED, SEGMENT, GROUP] }
+        text: { type: string }
+        segmentId: { type: string }
+        groupId: { type: string }
+    RequirementCoverage:
+      type: object
+      required: [id, text, category, priority, before, after]
+      properties:
+        id: { type: string }
+        text: { type: string }
+        category: { type: string, enum: [SKILLS, EXPERIENCE, EDUCATION] }
+        priority: { type: string, enum: [MUST, NICE] }
+        before: { type: string, enum: [MET, PARTIAL, GAP] }
+        after: { type: string, enum: [MET, PARTIAL, GAP], description: 'With all changes accepted; client recomputes (data-model coverage rule)' }
+    Change:
+      type: object
+      required: [id, type, requirementIds, evidence, reason]
+      properties:
+        id: { type: string, example: C4 }
+        type: { type: string, enum: [REWORD, SURFACE, SHORTEN, REORDER] }
+        segmentId: { type: string, nullable: true }
+        groupId: { type: string, nullable: true }
+        before: { type: string, nullable: true }
+        after: { type: string, nullable: true }
+        order: { type: array, nullable: true, items: { type: string } }
+        requirementIds: { type: array, items: { type: string } }
+        evidence: { type: array, items: { type: string } }
+        reason: { type: string }
+    PowerGap:
+      type: object
+      required: [requirementId, requirementText, suggestion]
+      properties:
+        requirementId: { type: string }
+        requirementText: { type: string }
+        suggestion: { type: string }
+    PowerSummary:
+      type: object
+      required: [totalRequirements, addressedBefore, addressedAfter, changes, droppedChanges]
+      properties:
+        totalRequirements: { type: integer }
+        addressedBefore: { type: integer }
+        addressedAfter: { type: integer }
+        changes: { type: integer }
+        droppedChanges: { type: integer }
+    PowerManualPrompt:
+      type: object
+      required: [prompt, texSource, desktopUrl, webUrl, promptChars]
+      properties:
+        prompt: { type: string }
+        texSource: { type: string, description: 'Decoded .tex text; sent back with the answer' }
+        desktopUrl: { type: string }
+        webUrl: { type: string }
+        promptChars: { type: integer }
+    PowerManualResultRequest:
+      type: object
+      required: [option, texSource, answer]
+      properties:
+        option: { type: string, enum: [MANUAL, OPEN_IN_CLAUDE] }
+        texSource: { type: string, maxLength: 200000 }
+        answer: { type: string, maxLength: 100000 }
