@@ -1,0 +1,74 @@
+spring:
+  config:
+    # Load local secrets from .env (git-ignored) if present; real env vars still take precedence
+    import:
+      - optional:file:.env[.properties]
+      - optional:file:cvfit-backend/.env[.properties]
+  application:
+    name: cvfit-backend
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+      # Above the max file size so uploads are never written to disk (Principle II, research R2)
+      file-size-threshold: 6MB
+  jackson:
+    default-property-inclusion: always
+
+server:
+  # Never echo exception details to clients
+  error:
+    include-message: never
+    include-stacktrace: never
+    include-exception: false
+
+cvfit:
+  ai:
+    # Legacy: used only to pick the default option when CVFIT_OPTIONS_DEFAULT is empty (claude | ollama)
+    provider: ${CVFIT_AI_PROVIDER:claude}
+    model: ${CVFIT_AI_MODEL:claude-sonnet-5-5}
+    api-key: ${ANTHROPIC_API_KEY:}
+    base-url: ${CVFIT_AI_BASE_URL:https://api.anthropic.com}
+    timeout-seconds: 25
+    max-retries: 2
+  ollama:
+    base-url: ${CVFIT_OLLAMA_BASE_URL:http://localhost:11434}
+    model: ${CVFIT_OLLAMA_MODEL:qwen2.5:7b-instruct}
+    timeout-seconds: ${CVFIT_OLLAMA_TIMEOUT_SECONDS:300}
+    # Context window. Larger = longer CVs, but more memory (slower on small GPUs).
+    num-ctx: ${CVFIT_OLLAMA_NUM_CTX:8192}
+  gemini:
+    api-key: ${GEMINI_API_KEY:}
+    # Not verified against the live model list (needs a key); taken from Google's structured-output docs example
+    model: ${CVFIT_GEMINI_MODEL:gemini-3.6-flash}
+    base-url: ${CVFIT_GEMINI_BASE_URL:https://generativelanguage.googleapis.com}
+    timeout-seconds: ${CVFIT_GEMINI_TIMEOUT_SECONDS:60}
+    # true for the free tier: Google may use submitted content to improve its products -> extra consent
+    training-use: ${CVFIT_GEMINI_TRAINING_USE:true}
+  options:
+    # Offered analysis options: claude, local, gemini, manual, open-in-claude
+    enabled: ${CVFIT_OPTIONS_ENABLED:claude,manual,open-in-claude}
+    default-option: ${CVFIT_OPTIONS_DEFAULT:}
+  allowed-origins: ${CVFIT_ALLOWED_ORIGINS:http://localhost:4200}
+  trusted-proxies: ${CVFIT_TRUSTED_PROXIES:}
+  rate:
+    analyses-per-hour: ${CVFIT_RATE_ANALYSES_PER_HOUR:10}
+    intros-per-hour: ${CVFIT_RATE_INTROS_PER_HOUR:30}
+    manual-per-hour: ${CVFIT_RATE_MANUAL_PER_HOUR:30}
+    power-per-hour: ${CVFIT_RATE_POWER_PER_HOUR:10}
+  power:
+    # Power my CV (spec 004): timeout of the rewrite AI call (Claude/Gemini) and max editable segments
+    ai-timeout-seconds: ${CVFIT_POWER_AI_TIMEOUT_SECONDS:90}
+    max-segments: ${CVFIT_POWER_MAX_SEGMENTS:150}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
