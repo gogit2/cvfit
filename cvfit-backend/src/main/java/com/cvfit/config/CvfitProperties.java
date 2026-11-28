@@ -1,0 +1,45 @@
+package com.cvfit.config;
+
+import java.util.List;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.DefaultValue;
+
+/** Application configuration, sourced from environment variables (see application.yml). */
+@ConfigurationProperties("cvfit")
+public record CvfitProperties(
+        Ai ai,
+        @DefaultValue("http://localhost:4200") List<String> allowedOrigins,
+        @DefaultValue List<String> trustedProxies,
+        Rate rate) {
+
+    public record Ai(
+            @DefaultValue("claude-sonnet-5-5") String model,
+            String apiKey,
+            @DefaultValue("https://api.anthropic.com") String baseUrl,
+            @DefaultValue("25") int timeoutSeconds,
+            @DefaultValue("2") int maxRetries) {
+
+        @Override
+        public String toString() {
+            // Never expose the API key via toString/logging.
+            return "Ai[model=" + model + ", baseUrl=" + baseUrl + ", timeoutSeconds=" + timeoutSeconds
+                    + ", maxRetries=" + maxRetries + "]";
+        }
+    }
+
+    public record Rate(
+            @DefaultValue("10") int analysesPerHour,
+            @DefaultValue("30") int introsPerHour,
+            @DefaultValue("30") int manualPerHour,
+            @DefaultValue("10") int powerPerHour) {
+
+        @org.springframework.boot.context.properties.bind.ConstructorBinding
+        public Rate {
+        }
+
+        /** Pre-004 shape (tests); Power my CV uses the default of 10 per hour. */
+        public Rate(int analysesPerHour, int introsPerHour, int manualPerHour) {
+            this(analysesPerHour, introsPerHour, manualPerHour, 10);
+        }
+    }
+}
