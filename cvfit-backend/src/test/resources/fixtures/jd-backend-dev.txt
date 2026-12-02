@@ -1,0 +1,9 @@
+We are hiring a Backend Engineer to join our platform team.
+
+Requirements:
+- 3+ years of professional experience with Java (required)
+- Strong Spring Boot skills (required)
+- Experience with SQL databases (required)
+- Kubernetes experience is a plus
+- Bachelor's degree in Computer Science preferred
+- Experience with microservices is nice to have

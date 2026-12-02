@@ -1,0 +1,74 @@
+{
+  "assessments": [
+    {
+      "requirementId": "R1",
+      "status": "MET",
+      "cvEvidence": "Backend developer with 6 years of experience building Java and Spring Boot services",
+      "note": "Six years of Java backend work exceeds the 3 years required."
+    },
+    {
+      "requirementId": "R2",
+      "status": "MET",
+      "cvEvidence": "Built REST APIs with Spring Boot serving 1M requests per day.",
+      "note": "Production Spring Boot APIs."
+    },
+    {
+      "requirementId": "R3",
+      "status": "MET",
+      "cvEvidence": "Designed PostgreSQL schemas and optimized SQL queries for reporting.",
+      "note": "Hands-on SQL database work."
+    },
+    {
+      "requirementId": "R4",
+      "status": "GAP",
+      "cvEvidence": null,
+      "note": "Kubernetes is not mentioned in the CV."
+    }
+  ],
+  "categoryRationales": [
+    {
+      "category": "SKILLS",
+      "reasons": [
+        "Core Java, Spring Boot and SQL skills are well evidenced."
+      ]
+    },
+    {
+      "category": "EXPERIENCE",
+      "reasons": [
+        "Six years of relevant backend experience."
+      ]
+    },
+    {
+      "category": "EDUCATION",
+      "reasons": [
+        "Computer Science degree matches the preference."
+      ]
+    },
+    {
+      "category": "KEYWORDS",
+      "reasons": [
+        "Kubernetes and microservices do not appear in the CV."
+      ]
+    }
+  ],
+  "suggestions": [
+    {
+      "type": "REORDER",
+      "text": "Move the Spring Boot API achievement to the top of your Acme Corp role.",
+      "relatedRequirementId": "R2"
+    },
+    {
+      "type": "ADD_IF_TRUE",
+      "text": "If you have worked with Kubernetes, state it explicitly in your skills.",
+      "relatedRequirementId": "R4"
+    },
+    {
+      "type": "ADD_IF_TRUE",
+      "text": "If you have Spring Boot certification, state it explicitly.",
+      "relatedRequirementId": "R2"
+    }
+  ],
+  "intro": {
+    "text": "I am a backend developer with 6 years of experience building Java and Spring Boot services.\nAt Acme Corp I built REST APIs with Spring Boot serving 1M requests per day.\nI have designed PostgreSQL schemas and optimized SQL queries for reporting.\nI would welcome the chance to bring this experience to your Backend Engineer role."
+  }
+}
