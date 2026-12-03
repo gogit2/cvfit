@@ -1,0 +1,161 @@
+<section class="intro-panel" aria-labelledby="intro-title">
+  <h2 id="intro-title" class="title">Your recruiter intro</h2>
+  <p class="help">A short paragraph built only from facts in your CV. Tailor it, then copy it.</p>
+
+  @if (intro(); as i) {
+    <div class="intro-box" aria-live="polite" [attr.aria-busy]="store.isRegenerating()">
+      <p
+        class="intro-text"
+        data-testid="intro-text"
+        [attr.dir]="isArabic() ? 'rtl' : 'ltr'"
+        [attr.lang]="isArabic() ? 'ar' : 'en'"
+      >{{ i.text }}</p>
+    </div>
+  }
+
+  <div class="primary-actions">
+    <button mat-flat-button type="button" class="copy" (click)="copy()" [disabled]="!intro()?.text">
+      <mat-icon aria-hidden="true">content_copy</mat-icon>
+      Copy
+    </button>
+    <button
+      mat-stroked-button
+      type="button"
+      class="regenerate"
+      (click)="regenerate()"
+      [disabled]="store.isRegenerating()"
+    >
+      @if (store.isRegenerating()) {
+        <mat-progress-spinner class="btn-spinner" mode="indeterminate" [diameter]="18" aria-hidden="true" />
+      } @else {
+        <mat-icon aria-hidden="true">refresh</mat-icon>
+      }
+      {{ store.isRegenerating() ? 'Regenerating…' : 'Regenerate' }}
+    </button>
+  </div>
+  <p class="status" role="status" aria-live="polite">
+    @if (store.isRegenerating()) {
+      {{ isManual() ? (store.manualIntroPrompt() !== null ? 'Checking the answer…' : 'Preparing the intro prompt…') : 'Writing a new intro…' }}
+    } @else if (hasPendingChanges() && store.manualIntroPrompt() === null) {
+      Options changed — select Regenerate to apply them.
+    }
+  </p>
+
+  @if (isManual() && store.manualIntroPrompt() === null) {
+    <p class="manual-note">
+      This result came from your own AI, so a new intro is made the same way: CVFit gives you a short
+      prompt to copy into your AI, and you paste its answer back.
+    </p>
+  }
+
+  @if (store.manualIntroPrompt(); as introPrompt) {
+    <div class="manual-intro" role="group" aria-labelledby="manual-intro-title">
+      <h3 id="manual-intro-title" class="options-title">Get a new intro from your AI</h3>
+      <ol class="manual-steps">
+        <li>
+          <mat-form-field appearance="outline" class="manual-field">
+            <mat-label>Intro prompt for your AI</mat-label>
+            <textarea matInput #introPromptBox class="intro-prompt-box" readonly rows="5" [value]="introPrompt"></textarea>
+          </mat-form-field>
+          <button mat-stroked-button type="button" class="copy-intro-prompt" (click)="copyIntroPrompt()">
+            <mat-icon aria-hidden="true">content_copy</mat-icon>
+            Copy prompt
+          </button>
+        </li>
+        <li>
+          <p class="step-text">Paste it into your AI chat, then copy its full answer.</p>
+        </li>
+        <li>
+          <mat-form-field appearance="outline" class="manual-field">
+            <mat-label>AI answer</mat-label>
+            <textarea
+              matInput
+              class="intro-answer-box"
+              rows="4"
+              [formControl]="introAnswerControl"
+              aria-describedby="intro-answer-counter"
+              [attr.aria-invalid]="introAnswerTooLong()"
+            ></textarea>
+            <mat-hint align="end" id="intro-answer-counter" class="intro-answer-counter" [class.over]="introAnswerTooLong()">
+              {{ introAnswerLength() | number: '1.0-0' : 'en-US' }} / 20,000
+            </mat-hint>
+          </mat-form-field>
+          <div class="primary-actions">
+            <button mat-flat-button type="button" class="submit-intro-answer" [disabled]="!canSubmitIntroAnswer()" (click)="submitIntroAnswer()">
+              Use this intro
+            </button>
+            <button mat-button type="button" class="cancel-intro" (click)="cancelManualIntro()">Cancel</button>
+          </div>
+        </li>
+      </ol>
+    </div>
+  }
+
+  @if (store.introError(); as err) {
+    <app-error-banner class="intro-error" [error]="err" />
+  }
+
+  <div class="options" role="group" aria-labelledby="options-title">
+    <h3 id="options-title" class="options-title">Tailor your intro</h3>
+
+    <div class="option">
+      <span class="option-label" id="opt-tone">Tone</span>
+      <mat-button-toggle-group
+        name="tone"
+        aria-labelledby="opt-tone"
+        [value]="options().tone"
+        (change)="setOption('tone', $event)"
+        hideSingleSelectionIndicator
+      >
+        @for (c of toneChoices; track c.value) {
+          <mat-button-toggle [value]="c.value">{{ c.label }}</mat-button-toggle>
+        }
+      </mat-button-toggle-group>
+    </div>
+
+    <div class="option">
+      <span class="option-label" id="opt-lines">Length</span>
+      <mat-button-toggle-group
+        name="lines"
+        aria-labelledby="opt-lines"
+        [value]="options().lines"
+        (change)="setOption('lines', $event)"
+        hideSingleSelectionIndicator
+      >
+        @for (c of linesChoices; track c.value) {
+          <mat-button-toggle [value]="c.value">{{ c.label }}</mat-button-toggle>
+        }
+      </mat-button-toggle-group>
+    </div>
+
+    <div class="option">
+      <span class="option-label" id="opt-language">Language</span>
+      <mat-button-toggle-group
+        name="language"
+        aria-labelledby="opt-language"
+        [value]="options().language"
+        (change)="setOption('language', $event)"
+        hideSingleSelectionIndicator
+      >
+        @for (c of languageChoices; track c.value) {
+          <mat-button-toggle [value]="c.value" [attr.lang]="c.lang">{{ c.label }}</mat-button-toggle>
+        }
+      </mat-button-toggle-group>
+    </div>
+
+    <div class="option">
+      <span class="option-label" id="opt-format">Format</span>
+      <mat-button-toggle-group
+        name="format"
+        aria-labelledby="opt-format"
+        [value]="options().format"
+        (change)="setOption('format', $event)"
+        hideSingleSelectionIndicator
+      >
+        @for (c of formatChoices; track c.value) {
+          <mat-button-toggle [value]="c.value">{{ c.label }}</mat-button-toggle>
+        }
+      </mat-button-toggle-group>
+    </div>
+  </div>
+</section>

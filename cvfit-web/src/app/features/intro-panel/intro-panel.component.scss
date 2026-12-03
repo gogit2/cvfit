@@ -1,0 +1,51 @@
+:host { display: block; }
+
+.title { font: var(--mat-sys-title-large); margin: 0 0 4px; }
+.help { margin: 0 0 12px; color: var(--mat-sys-on-surface-variant); }
+
+.intro-box {
+  padding: var(--cv-space-4) var(--cv-space-5);
+  border-radius: var(--cv-radius-card);
+  background: var(--mat-sys-surface-container);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-inline-start: 4px solid var(--mat-sys-primary);
+}
+
+.intro-text {
+  margin: 0;
+  white-space: pre-line; // preserve line breaks from the API
+  overflow-wrap: anywhere;
+  font: var(--mat-sys-body-large);
+
+  &[dir='rtl'] { text-align: right; }
+}
+
+.primary-actions { display: flex; flex-wrap: wrap; gap: var(--cv-space-2); margin-top: var(--cv-space-3); }
+.primary-actions button { min-height: 44px; }
+.regenerate mat-progress-spinner { display: inline-block; margin-right: 8px; vertical-align: middle; }
+
+.status { min-height: 1.25em; margin: 8px 0; font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
+
+.intro-error { display: block; margin-bottom: 12px; }
+
+.manual-note { margin: 0 0 8px; font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
+.manual-intro { margin: 8px 0 16px; }
+.manual-steps { margin: 8px 0 0; padding-left: 1.5em; display: flex; flex-direction: column; gap: 8px; }
+.manual-field { width: 100%; }
+.intro-prompt-box, .intro-answer-box { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+.intro-answer-counter.over { color: var(--mat-sys-error); }
+.step-text { margin: 0; }
+
+.options { display: grid; gap: var(--cv-space-3); margin-top: var(--cv-space-2); padding-top: var(--cv-space-4); border-top: 1px solid var(--mat-sys-outline-variant); }
+.options-title { font: var(--mat-sys-title-medium); margin: 0; }
+.option { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.option-label { font: var(--mat-sys-label-large); }
+
+mat-button-toggle-group { flex-wrap: wrap; max-width: 100%; --mat-button-toggle-shape: var(--cv-radius-control); }
+mat-button-toggle { min-height: 44px; }
+
+@media (max-width: 599.98px) {
+  mat-button-toggle-group { display: flex; width: 100%; }
+  mat-button-toggle { flex: 1 1 auto; }
+  .primary-actions button { flex: 1 1 140px; }
+}
