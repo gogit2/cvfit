@@ -1,0 +1,186 @@
+# API changes for 002-analysis-options, relative to specs/001-cv-match-intro/contracts/openapi.yaml.
+# During implementation these are merged into that file (the living API contract) and its
+# info.version is bumped to 1.1.0. All changes are additive; 001 clients keep working.
+openapi: 3.0.3
+info:
+  title: CVFit API — 002 delta
+  version: 1.1.0
+servers:
+  - url: /api/v1
+paths:
+  /options:
+    get:
+      operationId: listOptions
+      summary: Analysis options enabled on this server, with current availability
+      responses:
+        '200':
+          description: Enabled options (only enabled ones are listed)
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/AnalysisOption' }
+  /analyses:
+    post:
+      description: >
+        CHANGED (additive): new optional multipart parts `option` (server-kind id; default is the
+        operator default) and `trainingConsent` (must be "true" when the option requires it).
+        Response gains `option` and `unverifiedCitations`.
+  /intros:
+    post:
+      description: CHANGED (additive) — request gains optional `option` (server-kind id).
+  /manual-prompts:
+    post:
+      operationId: createManualPrompt
+      summary: Build the copy-paste prompt for "Use your own AI" / "Open in Claude"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [cvFile, jobDescription, consent, option]
+              properties:
+                cvFile: { type: string, format: binary }
+                jobDescription: { type: string, minLength: 100, maxLength: 15000 }
+                consent: { type: boolean }
+                option: { type: string, enum: [MANUAL, OPEN_IN_CLAUDE] }
+                introOptions: { $ref: '#/components/schemas/IntroOptions' }
+      responses:
+        '200':
+          description: Prompt ready
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ManualPrompt' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '413': { $ref: '#/components/responses/Problem' }
+        '415': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+  /manual-analyses:
+    post:
+      operationId: createManualAnalysis
+      summary: Validate the pasted AI answer and return normal results
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [option, cvText, introOptions, answer]
+              properties:
+                option: { type: string, enum: [MANUAL, OPEN_IN_CLAUDE] }
+                cvText: { type: string, maxLength: 50000 }
+                introOptions: { $ref: '#/components/schemas/IntroOptions' }
+                answer: { type: string, maxLength: 100000 }
+      responses:
+        '200':
+          description: Results (same shape as POST /analyses)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AnalysisResult' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+  /manual-prompts/intro:
+    post:
+      operationId: createManualIntroPrompt
+      summary: Build a copy-paste prompt to regenerate the intro
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [candidateProfile, jobProfile, options]
+              properties:
+                candidateProfile: { $ref: '#/components/schemas/CandidateProfile' }
+                jobProfile: { $ref: '#/components/schemas/JobProfile' }
+                options: { $ref: '#/components/schemas/IntroOptions' }
+      responses:
+        '200':
+          description: Prompt
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [prompt]
+                properties:
+                  prompt: { type: string }
+        '400': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+  /manual-intros:
+    post:
+      operationId: createManualIntro
+      summary: Validate a pasted intro answer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [answer, options]
+              properties:
+                answer: { type: string, maxLength: 20000 }
+                options: { $ref: '#/components/schemas/IntroOptions' }
+      responses:
+        '200':
+          description: Intro
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IntroParagraph' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+components:
+  responses:
+    Problem:
+      description: RFC 7807 problem (see 001 contract)
+  schemas:
+    AnalysisOption:
+      type: object
+      required: [id, name, description, kind, recipient, requiresTrainingConsent, available, isDefault]
+      properties:
+        id: { type: string, enum: [CLAUDE, LOCAL, GEMINI, MANUAL, OPEN_IN_CLAUDE] }
+        name: { type: string }
+        description: { type: string }
+        kind: { type: string, enum: [SERVER, MANUAL] }
+        recipient: { type: string }
+        requiresTrainingConsent: { type: boolean }
+        available: { type: boolean }
+        unavailableReason: { type: string, nullable: true }
+        isDefault: { type: boolean }
+    ManualPrompt:
+      type: object
+      required: [prompt, cvText, introOptions, claudeDesktopUrl, claudeWebUrl, promptChars]
+      properties:
+        prompt: { type: string }
+        cvText: { type: string }
+        introOptions: { $ref: '#/components/schemas/IntroOptions' }
+        claudeDesktopUrl: { type: string }
+        claudeWebUrl: { type: string }
+        promptChars: { type: integer }
+    AnalysisResultAdditions:
+      description: Fields added to AnalysisResult
+      type: object
+      required: [option, unverifiedCitations]
+      properties:
+        option: { type: string, enum: [CLAUDE, LOCAL, GEMINI, MANUAL, OPEN_IN_CLAUDE] }
+        unverifiedCitations: { type: integer, minimum: 0 }
+    ProblemAdditions:
+      description: >
+        New Problem.code values: OPTION_NOT_ENABLED (400), TRAINING_CONSENT_REQUIRED (400),
+        MANUAL_ANSWER_EMPTY (400), MANUAL_ANSWER_TOO_LONG (400), MANUAL_ANSWER_INVALID (422).
+        New optional properties: `option` (which option failed, for AI_* codes) and `reason`
+        (for MANUAL_ANSWER_INVALID).
+      type: object
+      properties:
+        option: { type: string }
+        reason:
+          type: string
+          enum: [NOT_JSON, MISSING_FIELDS, UNKNOWN_REQUIREMENT, INCOMPLETE_ASSESSMENTS, INTRO_LINES]
+    IntroOptions: { description: "see 001 contract" }
+    IntroParagraph: { description: "see 001 contract" }
+    CandidateProfile: { description: "see 001 contract" }
+    JobProfile: { description: "see 001 contract" }
+    AnalysisResult: { description: "see 001 contract + AnalysisResultAdditions" }
