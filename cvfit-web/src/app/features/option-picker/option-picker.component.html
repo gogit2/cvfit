@@ -1,0 +1,38 @@
+<div class="option-picker">
+  <span id="option-picker-label" class="label">How should your CV be analyzed?</span>
+  <mat-radio-group
+    class="cards"
+    aria-labelledby="option-picker-label"
+    [value]="selected()"
+    [disabled]="disabled()"
+    (change)="onChange($event)"
+  >
+    @for (o of options(); track o.id) {
+      <div class="card" [class.selected]="o.id === selected()" [class.unavailable]="!o.available" [attr.data-option]="o.id">
+        <mat-radio-button
+          [value]="o.id"
+          [disabled]="!o.available"
+          [aria-describedby]="'option-desc-' + o.id"
+        >
+          <span class="name">{{ o.name }}</span>
+        </mat-radio-button>
+        <p class="description" [id]="'option-desc-' + o.id">
+          {{ o.description }}
+          @if (!o.available) {
+            <span class="unavailable-note">
+              <strong>Currently unavailable.</strong>
+              @if (o.unavailableReason) {
+                {{ o.unavailableReason }}
+              }
+            </span>
+          }
+        </p>
+      </div>
+    }
+  </mat-radio-group>
+  @if (allServerUnavailable()) {
+    <p class="all-unavailable" role="note">
+      The server-side options are currently unavailable. You can still use your own AI.
+    </p>
+  }
+</div>
