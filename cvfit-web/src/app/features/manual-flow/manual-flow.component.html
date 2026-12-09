@@ -1,0 +1,158 @@
+@if (prompt(); as p) {
+  <section class="manual-flow" aria-labelledby="manual-title">
+    @if (embedded()) {
+      <h3 id="manual-title" class="title">
+        {{ isOpenInClaude() ? 'Run the prompt in Claude' : 'Run the prompt in your own AI' }}
+      </h3>
+    } @else {
+      <h2 id="manual-title" class="title" tabindex="-1" #heading>
+        {{ isOpenInClaude() ? 'Run the prompt in Claude' : 'Run the prompt in your own AI' }}
+      </h2>
+    }
+    <p class="help">
+      CVFit has not sent your CV to any AI. Follow these steps, then paste the answer below to see
+      your results. Nothing is saved: if you refresh or close this page you will need to start again.
+    </p>
+
+    <ol class="steps">
+      <li class="step">
+        <h3 class="step-title" [attr.aria-level]="embedded() ? 4 : null">Copy the prompt</h3>
+        <mat-form-field appearance="outline" class="prompt-field">
+          <mat-label>Prompt for your AI</mat-label>
+          <textarea
+            matInput
+            #promptBox
+            class="prompt-box"
+            readonly
+            rows="8"
+            [value]="p.prompt"
+            aria-describedby="prompt-size"
+          ></textarea>
+          <mat-hint id="prompt-size">{{ p.promptChars | number: '1.0-0' : 'en-US' }} characters</mat-hint>
+        </mat-form-field>
+        <div class="step-actions">
+          @if (isOpenInClaude()) {
+            <button mat-stroked-button type="button" class="copy-prompt" (click)="copyPrompt()">
+              <mat-icon aria-hidden="true">content_copy</mat-icon>
+              Copy prompt
+            </button>
+          } @else {
+            <button mat-flat-button type="button" class="copy-prompt" (click)="copyPrompt()">
+              <mat-icon aria-hidden="true">content_copy</mat-icon>
+              Copy prompt
+            </button>
+          }
+        </div>
+        @if (copyFailed()) {
+          <p class="copy-failed" role="alert">
+            Your browser blocked copying. Select all the text in the prompt box and copy it yourself.
+          </p>
+        }
+      </li>
+
+      <li class="step">
+        <h3 class="step-title" [attr.aria-level]="embedded() ? 4 : null">
+          {{ isOpenInClaude() ? 'Paste it into Claude' : 'Paste it into your AI chat' }}
+        </h3>
+        <p class="step-text">
+          @if (isOpenInClaude()) {
+            Open Claude on your own plan. The buttons copy the prompt for you first.
+          } @else {
+            Paste the prompt into the AI chat of your choice (for example Claude, ChatGPT or Gemini)
+            and wait for its complete answer. Or open Claude directly:
+          }
+        </p>
+        <div class="step-actions open-actions">
+          @if (isOpenInClaude()) {
+            <a mat-flat-button class="open-app" [href]="safeDesktopUrl()" (click)="onOpenApp()">
+              <mat-icon aria-hidden="true">open_in_new</mat-icon>
+              Open Claude app
+            </a>
+            <a
+              mat-flat-button
+              class="open-web"
+              [href]="webUrl()"
+              target="_blank"
+              rel="noopener noreferrer"
+              (click)="onOpenWeb()"
+            >
+              <mat-icon aria-hidden="true">open_in_browser</mat-icon>
+              Open Claude in browser
+              <span class="visually-hidden">(opens in a new tab)</span>
+            </a>
+          } @else {
+            <a mat-stroked-button class="open-app" [href]="safeDesktopUrl()" (click)="onOpenApp()">
+              <mat-icon aria-hidden="true">open_in_new</mat-icon>
+              Open Claude app
+            </a>
+            <a
+              mat-stroked-button
+              class="open-web"
+              [href]="webUrl()"
+              target="_blank"
+              rel="noopener noreferrer"
+              (click)="onOpenWeb()"
+            >
+              <mat-icon aria-hidden="true">open_in_browser</mat-icon>
+              Open Claude in browser
+              <span class="visually-hidden">(opens in a new tab)</span>
+            </a>
+          }
+        </div>
+        <p class="opened-message" role="status" aria-live="polite">
+          @if (openedMessage(); as msg) {
+            {{ msg }}
+          }
+        </p>
+      </li>
+
+      <li class="step">
+        <h3 class="step-title" id="answer-title" [attr.aria-level]="embedded() ? 4 : null">Paste the AI's full answer here</h3>
+        <form class="answer-form" (submit)="$event.preventDefault(); submit()" novalidate aria-labelledby="answer-title">
+          <mat-form-field appearance="outline" class="answer-field">
+            <mat-label>AI answer</mat-label>
+            <textarea
+              matInput
+              class="answer-box"
+              rows="8"
+              [formControl]="answerControl"
+              [placeholder]="answerPlaceholder"
+              [attr.aria-invalid]="answerTooLong()"
+              aria-describedby="answer-counter"
+            ></textarea>
+            <mat-hint align="start">Copy the whole answer, not just part of it.</mat-hint>
+            <mat-hint align="end" id="answer-counter" class="answer-counter" [class.over]="answerTooLong()">
+              {{ answerLength() | number: '1.0-0' : 'en-US' }} / 100,000
+            </mat-hint>
+          </mat-form-field>
+          <p class="field-error" aria-live="polite">
+            @if (answerTooLong()) {
+              The answer is longer than 100,000 characters. Paste only the AI's answer to the CVFit prompt.
+            }
+          </p>
+
+          @if (store.manualError(); as err) {
+            <app-error-banner class="answer-error" [error]="err" />
+          }
+
+          <div class="step-actions">
+            <button mat-flat-button type="submit" class="submit-answer" [disabled]="!canSubmit()">
+              @if (store.isSubmittingAnswer()) {
+                <mat-progress-spinner mode="indeterminate" [diameter]="18" aria-hidden="true" />
+                Checking the answer…
+              } @else {
+                Submit answer
+              }
+            </button>
+            <button mat-button type="button" class="cancel-manual" (click)="cancel()">Start over</button>
+          </div>
+          <p class="visually-hidden" role="status" aria-live="polite">
+            @if (store.isSubmittingAnswer()) {
+              Checking the answer…
+            }
+          </p>
+        </form>
+      </li>
+    </ol>
+  </section>
+}
