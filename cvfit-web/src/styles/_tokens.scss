@@ -1,0 +1,64 @@
+// CVFit design tokens (specs/003-modern-ui-wizard/contracts/ui-contract.md).
+// Colors use light-dark() so they follow the active `color-scheme` (system or manual choice).
+// Band colors were pre-computed for contrast (≥ 4.5:1 on #FFFFFF / #141218); keep them.
+:root {
+  --cv-radius-card: 16px;
+  --cv-radius-control: 10px;
+
+  --cv-space-1: 4px;
+  --cv-space-2: 8px;
+  --cv-space-3: 12px;
+  --cv-space-4: 16px;
+  --cv-space-5: 24px;
+  --cv-space-6: 40px;
+
+  // light-dark() only accepts colors, so the shadow is built from per-layer colors:
+  // light = 0 1px 2px rgb(0 0 0/.06), 0 4px 16px rgb(0 0 0/.06); dark = 0 1px 2px rgb(0 0 0/.4).
+  // Shadows tinted with the brand blue in light mode for a softer, harmonious depth.
+  --cv-shadow-color-near: light-dark(rgb(60 85 140 / 0.06), rgb(0 0 0 / 0.4));
+  --cv-shadow-color-far: light-dark(rgb(90 110 170 / 0.10), transparent);
+  --cv-shadow-card: 0 1px 2px var(--cv-shadow-color-near), 0 4px 16px var(--cv-shadow-color-far);
+
+  --cv-band-low: light-dark(#b3261e, #f2b8b5);
+  --cv-band-medium: light-dark(#8a5300, #ffb95c);
+  --cv-band-high: light-dark(#1e6b3a, #8dd9a4);
+
+  // Pastel brand palette (user-specified). These are light colors: text on them MUST use
+  // --cv-on-pastel (#1B2440, ≥ 6.7:1 on every stop); never white text on pastel (2.3:1).
+  --cv-blue: #80adf2;
+  --cv-blue-muted: #a4b9e3;
+  --cv-lavender: #dfcbe7;
+  --cv-rose: #edcaeb;
+  --cv-on-pastel: #1b2440;
+  --cv-gradient-brand: linear-gradient(135deg, var(--cv-blue) 0%, var(--cv-blue-muted) 35%,
+    var(--cv-lavender) 70%, var(--cv-rose) 100%);
+
+  // Page background: very light tints of the palette (light) / deep blue-plum (dark).
+  --cv-bg-1: light-dark(#edf3fd, #10172a);
+  --cv-bg-2: light-dark(#f1f4fb, #141a2e);
+  --cv-bg-3: light-dark(#f7f1fa, #1a192d);
+  --cv-bg-4: light-dark(#fbf0f9, #20192b);
+  --cv-page-gradient: linear-gradient(160deg, var(--cv-bg-1) 0%, var(--cv-bg-2) 35%,
+    var(--cv-bg-3) 70%, var(--cv-bg-4) 100%);
+  --cv-glow-1: light-dark(rgb(128 173 242 / 0.35), rgb(128 173 242 / 0.12));
+  --cv-glow-2: light-dark(rgb(237 202 235 / 0.45), rgb(237 202 235 / 0.10));
+
+  // Surfaces and borders.
+  --cv-surface: light-dark(rgb(255 255 255 / 0.82), rgb(26 30 46 / 0.86));
+  --cv-surface-solid: light-dark(#ffffff, #1a1e2e);
+  --cv-border: light-dark(#e2dcef, #2e3350);
+  --cv-border-strong: light-dark(#a4b9e3, #4a5680);
+
+  // Readable accents in the same hues (text/icons/focus): blue #2E5F9F (6.2:1) and plum
+  // #7A4A86 (6.7:1) on white; #A7C8FF / #EDCAEB on the dark background (≥ 11:1).
+  --cv-accent-blue: light-dark(#2e5f9f, #a7c8ff);
+  --cv-accent-plum: light-dark(#7a4a86, #edcaeb);
+  --cv-gradient-text: linear-gradient(90deg, var(--cv-accent-blue), var(--cv-accent-plum));
+  --cv-focus: light-dark(#2e5f9f, #a7c8ff);
+  // Gauge ring stops: deeper blue → plum in light mode (≥ 3:1 graphics contrast), pastels in dark.
+  --cv-gauge-1: light-dark(#4a78b9, #80adf2);
+  --cv-gauge-2: light-dark(#9a6aa6, #edcaeb);
+
+  --cv-touch-target: 44px;
+  --cv-motion-duration: 1.2s;
+}
