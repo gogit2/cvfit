@@ -1,0 +1,50 @@
+<nav aria-label="Progress" class="stepper" [class.compact]="compact()">
+  @if (compact()) {
+    <p class="compact-label">
+      Step {{ index() + 1 }} of {{ steps().length }} — {{ currentTitle() }}
+    </p>
+    <mat-progress-bar
+      mode="determinate"
+      [value]="percent()"
+      [attr.aria-label]="'Step ' + (index() + 1) + ' of ' + steps().length"
+    />
+  } @else {
+    <ol class="steps">
+      @for (step of steps(); track step.id; let i = $index) {
+        <li
+          class="step"
+          [class.current]="step.id === current()"
+          [class.done]="isCompleted(step.id)"
+          [attr.data-step]="step.id"
+        >
+          @if (step.id === current()) {
+            <span class="item" aria-current="step">
+              <span class="marker" aria-hidden="true">{{ i + 1 }}</span>
+              <span class="title">{{ step.title }}</span>
+            </span>
+          } @else if (isReachable(step.id)) {
+            <button type="button" class="item link" [disabled]="disabled()" (click)="select(step.id)">
+              <span class="marker" aria-hidden="true">
+                @if (isCompleted(step.id)) {
+                  <mat-icon>check</mat-icon>
+                } @else {
+                  {{ i + 1 }}
+                }
+              </span>
+              <span class="title">{{ step.title }}</span>
+              @if (isCompleted(step.id)) {
+                <span class="visually-hidden">(completed)</span>
+              }
+            </button>
+          } @else {
+            <span class="item future">
+              <span class="marker" aria-hidden="true">{{ i + 1 }}</span>
+              <span class="title">{{ step.title }}</span>
+              <span class="visually-hidden">(not yet available)</span>
+            </span>
+          }
+        </li>
+      }
+    </ol>
+  }
+</nav>
