@@ -1,0 +1,82 @@
+:host { display: block; }
+
+.file-input { display: none; }
+
+.dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--cv-space-2);
+  min-height: 200px;
+  padding: var(--cv-space-5);
+  border: 2px dashed var(--mat-sys-outline);
+  border-radius: var(--cv-radius-card);
+  background: var(--mat-sys-surface-container-low);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+
+  &:hover, &.dragging {
+    border-color: var(--cv-accent-blue);
+    background: color-mix(in srgb, var(--cv-blue) 22%, var(--cv-surface-solid));
+    color: var(--mat-sys-on-primary-container);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+}
+
+.drop-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
+  mat-icon { font-size: 32px; width: 32px; height: 32px; }
+}
+
+.drop-title { font: var(--mat-sys-title-medium); }
+.browse { color: var(--mat-sys-primary); text-decoration: underline; }
+.dragging .browse { color: inherit; }
+.drop-hint { font: var(--mat-sys-body-medium); color: inherit; opacity: 0.85; }
+
+.preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cv-space-3) var(--cv-space-4);
+}
+
+.type-icon {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+}
+
+.meta { flex: 1 1 180px; min-width: 0; }
+.name { margin: 0; font: var(--mat-sys-title-small); overflow-wrap: anywhere; }
+.details { margin: 2px 0 0; color: var(--mat-sys-on-surface-variant); }
+
+.actions { display: flex; flex-wrap: wrap; gap: var(--cv-space-2); }
+
+.field-error {
+  margin: var(--cv-space-2) 0 0;
+  color: var(--mat-sys-error);
+  font: var(--mat-sys-body-medium);
+}
+
+@media (max-width: 599.98px) {
+  .dropzone { min-height: 160px; padding: var(--cv-space-4); }
+  .actions { width: 100%; }
+  .actions button { flex: 1 1 0; }
+}
