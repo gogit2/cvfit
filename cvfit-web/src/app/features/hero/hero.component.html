@@ -1,0 +1,31 @@
+<section class="hero" aria-labelledby="hero-title">
+  <div class="intro">
+    <h1 id="hero-title" class="title">Make your CV fit the job</h1>
+    <p class="lead">
+      Upload your CV and a job description to see how well they match, what to improve, and get a
+      short intro you can send to a recruiter.
+    </p>
+    <button mat-flat-button type="button" class="start" data-testid="hero-start" (click)="start.emit()">
+      Get started
+      <mat-icon iconPositionEnd aria-hidden="true">arrow_forward</mat-icon>
+    </button>
+    <p class="power-cta">
+      Writing your CV in LaTeX?
+      <a mat-stroked-button routerLink="/power" data-testid="hero-power">
+        <mat-icon aria-hidden="true">bolt</mat-icon>
+        Power my CV (LaTeX)
+      </a>
+    </p>
+  </div>
+
+  <h2 class="how-title">How it works</h2>
+  <ol class="how">
+    @for (step of steps; track step.title; let i = $index) {
+      <li class="cv-card how-step">
+        <span class="icon-wrap" aria-hidden="true"><mat-icon>{{ step.icon }}</mat-icon></span>
+        <h3 class="step-title"><span class="step-num">{{ i + 1 }}.</span> {{ step.title }}</h3>
+        <p class="step-text">{{ step.text }}</p>
+      </li>
+    }
+  </ol>
+</section>
