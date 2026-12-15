@@ -1,0 +1,99 @@
+<section class="step" data-testid="step-option" aria-labelledby="step-option-title">
+  <h2 id="step-option-title" class="step-heading" tabindex="-1">{{ title }}</h2>
+
+  <form class="option-form" (submit)="$event.preventDefault(); submit()" novalidate aria-labelledby="step-option-title">
+    <div class="field options-field" aria-live="polite">
+      @if (store.optionsStatus() === 'loading') {
+        <p class="options-status" role="status">Loading analysis options…</p>
+      } @else if (store.optionsError(); as err) {
+        <div class="options-error">
+          <p class="options-status">We couldn't load the analysis options.</p>
+          <app-error-banner [error]="err" />
+          <button mat-stroked-button type="button" class="retry-options" (click)="retryOptions()">Try again</button>
+        </div>
+      } @else if (noOptions()) {
+        <p class="options-status field-error" role="alert">
+          Analysis is not available on this server right now. Please try again later.
+        </p>
+      } @else if (store.options().length > 0) {
+        <app-option-picker
+          [options]="store.options()"
+          [selected]="store.selectedOptionId()"
+          [disabled]="store.isBusy()"
+          (selectedChange)="onOptionSelected($event)"
+        />
+        @if (noneAvailable()) {
+          <p class="options-status field-error" role="alert">
+            No analysis option is available right now. Please try again later.
+          </p>
+        }
+      }
+    </div>
+
+    <div class="field consent">
+      <p id="consent-notice" class="consent-notice">
+        <mat-icon aria-hidden="true" class="notice-icon">shield</mat-icon>
+        <span>
+          <span class="consent-text">{{ consentText() }}</span>
+          {{ contactNote }}
+          <a routerLink="/privacy">Read the privacy notice</a>
+        </span>
+      </p>
+      <mat-checkbox
+        id="consent"
+        class="main-consent"
+        [checked]="store.consent()"
+        (change)="store.setConsent($event.checked)"
+        aria-describedby="consent-notice"
+      >
+        I agree to my CV being processed as described above.
+      </mat-checkbox>
+      @if (needsTrainingConsent()) {
+        <mat-checkbox
+          id="training-consent"
+          class="training-consent"
+          [checked]="store.trainingConsent()"
+          (change)="store.setTrainingConsent($event.checked)"
+          aria-describedby="consent-notice"
+        >
+          {{ trainingConsentLabel() }}
+        </mat-checkbox>
+      }
+    </div>
+
+    @if (promptError(); as err) {
+      <app-error-banner
+        class="prompt-error"
+        [error]="err"
+        [actionLabel]="fixLabel()"
+        (action)="fix()"
+        [dismissible]="true"
+        (dismissed)="store.clearError()"
+      />
+    }
+
+    <div class="actions">
+      <button mat-flat-button type="submit" class="analyze" [disabled]="!canSubmit()" aria-describedby="analyze-hint">
+        @if (store.isBusy()) {
+          <mat-progress-spinner mode="indeterminate" [diameter]="18" aria-hidden="true" />
+        }
+        {{ submitLabel() }}
+      </button>
+      @if (!canSubmit() && !store.isBusy()) {
+        <span id="analyze-hint" class="analyze-hint">
+          @if (!inputsValid()) {
+            @if (needsTrainingConsent()) {
+              Choose a CV file, paste a valid job description and tick both consent boxes to continue.
+            } @else {
+              Choose a CV file, paste a valid job description and tick the consent box to continue.
+            }
+          } @else if (needsTrainingConsent()) {
+            Tick both consent boxes to continue.
+          } @else {
+            Tick the consent box to continue.
+          }
+        </span>
+      }
+    </div>
+  </form>
+</section>
