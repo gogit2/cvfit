@@ -1,0 +1,83 @@
+<section class="step" data-testid="step-results" aria-labelledby="step-results-title">
+  <div class="results-head">
+    <h2 id="step-results-title" class="step-heading" tabindex="-1" #heading>{{ title }}</h2>
+    <button
+      mat-stroked-button
+      type="button"
+      class="start-over"
+      data-testid="start-over"
+      [disabled]="wizard.busy()"
+      (click)="startOver()"
+    >
+      <mat-icon aria-hidden="true">restart_alt</mat-icon>
+      Start a new analysis
+    </button>
+  </div>
+
+  <div class="live" aria-live="polite">
+    @if (store.isLoading()) {
+      <app-progress class="progress" />
+    }
+  </div>
+
+  @if (error(); as err) {
+    <app-error-banner
+      class="error"
+      [error]="err"
+      [dismissible]="true"
+      (dismissed)="store.clearError()"
+      [actionLabel]="fixLabel()"
+      (action)="fix()"
+    />
+  }
+
+  @if (hasResult() && store.result(); as r) {
+    <p class="visually-hidden" aria-live="polite">Analysis complete. Overall score {{ r.overallScore }} out of 100.</p>
+    @defer (on immediate) {
+      <div class="results-grid">
+        <div class="col">
+          <section class="cv-card">
+            <app-score-summary
+              [score]="r.overallScore"
+              [capApplied]="r.capApplied"
+              [capReason]="r.capReason"
+              [optionName]="store.resultOptionName()"
+              [unverifiedCitations]="r.unverifiedCitations"
+            />
+          </section>
+          <section class="cv-card">
+            <app-category-breakdown [categories]="r.breakdown" />
+          </section>
+          <section class="cv-card">
+            <app-missing-keywords [keywords]="r.missingKeywords" />
+          </section>
+        </div>
+        <div class="col">
+          <section class="cv-card">
+            <app-requirements-list [matched]="r.matched" [gaps]="r.gaps" />
+          </section>
+          <section class="cv-card">
+            <app-suggestions-list [suggestions]="r.suggestions" />
+          </section>
+        </div>
+      </div>
+      <section class="cv-card intro-card">
+        <app-intro-panel />
+      </section>
+      <section class="cv-card power-card" data-testid="power-cta" aria-labelledby="power-cta-title">
+        <div>
+          <h3 id="power-cta-title" class="power-cta-title">Tailor your CV to this job</h3>
+          <p class="power-cta-text">
+            Have your CV in LaTeX? Power my CV rewords and reorders what is already in it to match this job.
+          </p>
+        </div>
+        <button mat-flat-button type="button" data-testid="power-my-cv" (click)="powerMyCv()">
+          <mat-icon aria-hidden="true">bolt</mat-icon>
+          Power my CV
+        </button>
+      </section>
+    } @placeholder {
+      <p class="loading-results" role="status">Loading your results…</p>
+    }
+  }
+</section>
