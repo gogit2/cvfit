@@ -1,0 +1,68 @@
+<div class="wizard">
+  <p class="visually-hidden" aria-live="polite" data-testid="step-announcer">{{ announcement() }}</p>
+
+  @if (current() === Step.HERO) {
+    <app-hero (start)="wizard.start()" />
+  } @else {
+    <app-stepper
+      class="stepper"
+      [steps]="stepItems()"
+      [current]="current()"
+      [completed]="completedIds()"
+      [reachable]="reachableIds()"
+      [disabled]="wizard.busy()"
+      (goTo)="goTo($event)"
+    />
+
+    <div class="step-container" [class.cv-card]="current() !== Step.RESULTS">
+      @switch (current()) {
+        @case (Step.UPLOAD) {
+          <app-upload-step />
+        }
+        @case (Step.JOB) {
+          <app-job-step />
+        }
+        @case (Step.OPTION) {
+          <app-option-step />
+        }
+        @case (Step.RUN_WITH_AI) {
+          <app-run-step />
+        }
+        @case (Step.RESULTS) {
+          <app-results-step />
+        }
+      }
+
+      @if (showBack() || showNext()) {
+        <div class="wizard-nav">
+          @if (showBack()) {
+            <button
+              mat-button
+              type="button"
+              class="back"
+              data-testid="wizard-back"
+              [disabled]="wizard.busy()"
+              (click)="wizard.back()"
+            >
+              <mat-icon aria-hidden="true">arrow_back</mat-icon>
+              Back
+            </button>
+          }
+          @if (showNext()) {
+            <button
+              mat-flat-button
+              type="button"
+              class="next"
+              data-testid="wizard-next"
+              [disabled]="!wizard.canProceed()"
+              (click)="wizard.next()"
+            >
+              Next
+              <mat-icon iconPositionEnd aria-hidden="true">arrow_forward</mat-icon>
+            </button>
+          }
+        </div>
+      }
+    </div>
+  }
+</div>
