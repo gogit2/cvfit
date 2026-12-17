@@ -1,0 +1,210 @@
+# API changes for 004-power-my-cv, relative to specs/001-cv-match-intro/contracts/openapi.yaml
+# (with the 002 delta merged). During implementation these are merged into that file and its
+# info.version is bumped to 1.2.0. All changes are additive; existing clients keep working.
+openapi: 3.0.3
+info:
+  title: CVFit API — 004 delta
+  version: 1.2.0
+servers:
+  - url: /api/v1
+paths:
+  /power-cvs:
+    post:
+      operationId: createPowerCv
+      summary: Tailor a LaTeX CV to a job with a server-side AI option
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [texFile, jobDescription, consent]
+              properties:
+                texFile: { type: string, format: binary, description: 'Single .tex file, UTF-8, ≤ 5 MB' }
+                jobDescription: { type: string, minLength: 100, maxLength: 15000 }
+                consent: { type: boolean }
+                option: { type: string, enum: [CLAUDE, LOCAL, GEMINI], description: 'Default: operator default server option' }
+                trainingConsent: { type: boolean }
+      responses:
+        '200':
+          description: Tailoring done (may contain 0 changes)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PowerResult' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '413': { $ref: '#/components/responses/Problem' }
+        '415': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '502': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
+  /power-manual-prompts:
+    post:
+      operationId: createPowerManualPrompt
+      summary: Build the copy-paste prompt to tailor a LaTeX CV with your own AI
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [texFile, jobDescription, consent, option]
+              properties:
+                texFile: { type: string, format: binary }
+                jobDescription: { type: string, minLength: 100, maxLength: 15000 }
+                consent: { type: boolean }
+                option: { type: string, enum: [MANUAL, OPEN_IN_CLAUDE] }
+      responses:
+        '200':
+          description: Prompt ready
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PowerManualPrompt' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '413': { $ref: '#/components/responses/Problem' }
+        '415': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+  /power-manual-results:
+    post:
+      operationId: createPowerManualResult
+      summary: Validate the pasted AI answer and return the tailoring result
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PowerManualResultRequest' }
+      responses:
+        '200':
+          description: Tailoring done
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PowerResult' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '415': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+components:
+  responses:
+    Problem:
+      description: >
+        RFC 7807 problem. New stable `code` values: NOT_LATEX (415), LATEX_NO_CV_CONTENT (422),
+        LATEX_UNSAFE_TO_EDIT (422). Reused: CONSENT_REQUIRED, CV_FILE_MISSING, FILE_TOO_LARGE,
+        JOB_DESCRIPTION_*, OPTION_NOT_ENABLED, TRAINING_CONSENT_REQUIRED, MANUAL_ANSWER_*,
+        RATE_LIMITED, AI_INVALID_OUTPUT, AI_UNAVAILABLE.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+  schemas:
+    Problem:
+      type: object
+      description: Same as 001 (type, title, status, detail, code, requestId, option?, reason?, retryAfterSeconds?)
+    PowerResult:
+      type: object
+      required: [option, document, requirements, changes, gaps, summary, notes]
+      properties:
+        option: { type: string }
+        document: { $ref: '#/components/schemas/DocumentModel' }
+        requirements: { type: array, items: { $ref: '#/components/schemas/RequirementCoverage' } }
+        changes: { type: array, items: { $ref: '#/components/schemas/Change' } }
+        gaps: { type: array, items: { $ref: '#/components/schemas/PowerGap' } }
+        summary: { $ref: '#/components/schemas/PowerSummary' }
+        notes: { type: array, items: { type: string } }
+    DocumentModel:
+      type: object
+      required: [pieces, segments, groups]
+      properties:
+        pieces: { type: array, items: { $ref: '#/components/schemas/Piece' } }
+        segments:
+          type: array
+          items:
+            type: object
+            required: [id, original, locked]
+            properties:
+              id: { type: string, example: S12 }
+              original: { type: string }
+              locked: { type: boolean }
+        groups:
+          type: array
+          items:
+            type: object
+            required: [id, items, separators]
+            properties:
+              id: { type: string, example: G3 }
+              separators:
+                type: array
+                description: Whitespace between item slots (items − 1); stays in place when items move
+                items: { type: string }
+              items:
+                type: array
+                items:
+                  type: object
+                  required: [id, pieces]
+                  properties:
+                    id: { type: string, example: G3.2 }
+                    pieces: { type: array, items: { $ref: '#/components/schemas/Piece' } }
+    Piece:
+      type: object
+      required: [kind]
+      description: Exactly one of text / segmentId / groupId is set, matching kind.
+      properties:
+        kind: { type: string, enum: [FIXED, SEGMENT, GROUP] }
+        text: { type: string }
+        segmentId: { type: string }
+        groupId: { type: string }
+    RequirementCoverage:
+      type: object
+      required: [id, text, category, priority, before, after]
+      properties:
+        id: { type: string }
+        text: { type: string }
+        category: { type: string, enum: [SKILLS, EXPERIENCE, EDUCATION] }
+        priority: { type: string, enum: [MUST, NICE] }
+        before: { type: string, enum: [MET, PARTIAL, GAP] }
+        after: { type: string, enum: [MET, PARTIAL, GAP], description: 'With all changes accepted; client recomputes (data-model coverage rule)' }
+    Change:
+      type: object
+      required: [id, type, requirementIds, evidence, reason]
+      properties:
+        id: { type: string, example: C4 }
+        type: { type: string, enum: [REWORD, SURFACE, SHORTEN, REORDER] }
+        segmentId: { type: string, nullable: true }
+        groupId: { type: string, nullable: true }
+        before: { type: string, nullable: true }
+        after: { type: string, nullable: true }
+        order: { type: array, nullable: true, items: { type: string } }
+        requirementIds: { type: array, items: { type: string } }
+        evidence: { type: array, items: { type: string } }
+        reason: { type: string }
+    PowerGap:
+      type: object
+      required: [requirementId, requirementText, suggestion]
+      properties:
+        requirementId: { type: string }
+        requirementText: { type: string }
+        suggestion: { type: string }
+    PowerSummary:
+      type: object
+      required: [totalRequirements, addressedBefore, addressedAfter, changes, droppedChanges]
+      properties:
+        totalRequirements: { type: integer }
+        addressedBefore: { type: integer }
+        addressedAfter: { type: integer }
+        changes: { type: integer }
+        droppedChanges: { type: integer }
+    PowerManualPrompt:
+      type: object
+      required: [prompt, texSource, desktopUrl, webUrl, promptChars]
+      properties:
+        prompt: { type: string }
+        texSource: { type: string, description: 'Decoded .tex text; sent back with the answer' }
+        desktopUrl: { type: string }
+        webUrl: { type: string }
+        promptChars: { type: integer }
+    PowerManualResultRequest:
+      type: object
+      required: [option, texSource, answer]
+      properties:
+        option: { type: string, enum: [MANUAL, OPEN_IN_CLAUDE] }
+        texSource: { type: string, maxLength: 200000 }
+        answer: { type: string, maxLength: 100000 }
