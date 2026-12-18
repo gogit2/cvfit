@@ -1,0 +1,38 @@
+\documentclass[11pt, a4paper]{awesome-cv}
+\geometry{left=1.4cm, top=.8cm, right=1.4cm, bottom=1.8cm}
+\name{Omar}{Hassan}
+\position{Data Engineer}
+\mobile{(+20) 100-555-1234}
+\email{omar.hassan@example.org}
+\github{omarh}
+
+\begin{document}
+\makecvheader
+
+\cvsection{Experience}
+\begin{cventries}
+  \cventry
+    {Data Engineer}
+    {Nile Analytics}
+    {Cairo, Egypt}
+    {Mar. 2019 - Present}
+    {
+      \begin{cvitems}
+        \item {Built batch data pipelines in Python and Apache Airflow that load sales data every night.}
+        \item {Maintained a PostgreSQL warehouse and wrote SQL models for the marketing team.}
+        \item {Reduced report generation time by moving heavy queries to materialised views.}
+      \end{cvitems}
+    }
+\end{cventries}
+
+\cvsection{Skills}
+\begin{cvskills}
+  \cvskill{Programming}{Python, SQL, Bash, Scala}
+  \cvskill{Data}{Airflow, PostgreSQL, Spark, dbt}
+\end{cvskills}
+
+\cvsection{Education}
+\begin{cventries}
+  \cventry{B.Sc. in Computer Engineering}{Ain Shams University}{Cairo, Egypt}{2014 - 2018}{}
+\end{cventries}
+\end{document}

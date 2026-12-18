@@ -1,0 +1,34 @@
+\documentclass[11pt,a4paper,sans]{moderncv}
+\moderncvstyle{classic}
+\moderncvcolor{blue}
+\usepackage[utf8]{inputenc}
+\usepackage[scale=0.8]{geometry}
+
+\name{Jane}{Doe}
+\title{Backend Engineer}
+\phone[mobile]{+971 50 123 4567}
+\email{jane.doe@example.com}
+\social[linkedin]{jane-doe-dev}
+
+\begin{document}
+\makecvtitle
+
+\section{Summary}
+\cvitem{}{Backend developer with six years of experience building Java and Spring Boot services for payments and logistics.}
+
+\section{Experience}
+\cventry{2020--Present}{Senior Backend Developer}{Acme Corp}{Dubai}{}{
+\begin{itemize}
+\item Developed payment services in Java with Spring Boot and PostgreSQL for card transactions.
+\item Led a team of four engineers and mentored two junior developers on code reviews.
+\item Containerised the services with Docker and set up automated build pipelines in GitLab.
+\end{itemize}}
+\cventry{2018--2020}{Backend Developer}{Beta LLC}{Cairo}{}{Designed PostgreSQL schemas and optimised SQL queries for the monthly reporting dashboards used by finance.}
+
+\section{Education}
+\cventry{2014--2018}{BSc Computer Science}{Cairo University}{Cairo}{}{}
+
+\section{Skills}
+\cvitem{Languages}{Java, Python, SQL}
+\cvitem{Tools}{Spring Boot, PostgreSQL, Git, Maven}
+\end{document}
