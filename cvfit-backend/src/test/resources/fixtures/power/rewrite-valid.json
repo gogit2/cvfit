@@ -1,0 +1,42 @@
+{
+  "coverageBefore": [
+    {"requirementId": "R1", "status": "PARTIAL", "segmentIds": ["S5", "S9"]},
+    {"requirementId": "R2", "status": "PARTIAL", "segmentIds": ["S13"]},
+    {"requirementId": "R3", "status": "PARTIAL", "segmentIds": ["S14"]},
+    {"requirementId": "R4", "status": "MET", "segmentIds": ["S10"]},
+    {"requirementId": "R5", "status": "GAP", "segmentIds": []},
+    {"requirementId": "R6", "status": "MET", "segmentIds": ["S18"]}
+  ],
+  "edits": [
+    {
+      "segmentId": "S9",
+      "newText": "Developed backend payment services in Java with Spring Boot, handling 50% of the company's card traffic.",
+      "type": "REWORD",
+      "requirementIds": ["R1"],
+      "evidence": ["Developed payment services in Java with Spring Boot"],
+      "reason": "Uses the job's wording 'backend' for work already described."
+    },
+    {
+      "segmentId": "S16",
+      "newText": "Java, Spring Boot, SQL, PostgreSQL, Docker, Git",
+      "type": "SURFACE",
+      "requirementIds": ["R3"],
+      "evidence": ["packaging every service as a Docker image"],
+      "reason": "Docker is already used in a project; listing it under skills makes it visible."
+    },
+    {
+      "segmentId": "S11",
+      "newText": "Improved API response times for payment services by caching reference data and tuning SQL queries.",
+      "type": "REWORD",
+      "requirementIds": ["R2"],
+      "evidence": ["Improved API response times by caching reference data"],
+      "reason": "Connects the API work to the payments domain."
+    }
+  ],
+  "reorders": [
+    {"groupId": "G1", "order": ["G1.1", "G1.3", "G1.2"], "requirementIds": ["R2"], "reason": "Puts API work before team leadership."}
+  ],
+  "gaps": [
+    {"requirementId": "R5", "suggestion": "If you have used Kafka or another event streaming platform, state it explicitly with the project."}
+  ]
+}

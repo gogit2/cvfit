@@ -1,0 +1,15 @@
+{
+  "requirements": [
+    {"id": "R1", "text": "5+ years of backend development with Java and Spring Boot", "category": "EXPERIENCE", "priority": "MUST"},
+    {"id": "R2", "text": "Experience designing REST APIs and working with PostgreSQL", "category": "SKILLS", "priority": "MUST"},
+    {"id": "R3", "text": "Experience with Docker and Kubernetes in production", "category": "SKILLS", "priority": "MUST"},
+    {"id": "R4", "text": "Experience leading or mentoring engineers", "category": "EXPERIENCE", "priority": "NICE"},
+    {"id": "R5", "text": "Familiarity with Kafka or other event streaming platforms", "category": "SKILLS", "priority": "NICE"},
+    {"id": "R6", "text": "Bachelor's degree in Computer Science or similar", "category": "EDUCATION", "priority": "NICE"}
+  ],
+  "keywords": [
+    {"term": "Java", "variants": []},
+    {"term": "Spring Boot", "variants": []},
+    {"term": "Kubernetes", "variants": ["K8s"]}
+  ]
+}

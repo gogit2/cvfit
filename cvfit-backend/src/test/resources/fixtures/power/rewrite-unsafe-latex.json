@@ -1,0 +1,10 @@
+{
+  "coverageBefore": [],
+  "edits": [
+    {"segmentId": "S9", "newText": "Developed {payment services in Java with Spring Boot \\begin{itemize}", "type": "REWORD", "requirementIds": ["R1"], "evidence": ["Developed payment services in Java with Spring Boot"], "reason": "Broken braces."},
+    {"segmentId": "S14", "newText": "Built an internal deployment tool \\input{secrets}, packaging every service as a Docker image.", "type": "REWORD", "requirementIds": ["R3"], "evidence": ["packaging every service as a Docker image"], "reason": "Unknown command."},
+    {"segmentId": "S13", "newText": "Designed PostgreSQL schemas and wrote SQL reports for the finance department & audit.", "type": "REWORD", "requirementIds": ["R2"], "evidence": ["Designed PostgreSQL schemas"], "reason": "Bare ampersand is escaped, so this one is kept."}
+  ],
+  "reorders": [],
+  "gaps": []
+}

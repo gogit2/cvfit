@@ -1,0 +1,13 @@
+{
+  "coverageBefore": [],
+  "edits": [
+    {"segmentId": "S9", "newText": "Developed backend payment services in Java with Spring Boot, handling 50% of the company's card traffic.", "type": "REWORD", "requirementIds": ["R99"], "evidence": ["Developed payment services in Java with Spring Boot"], "reason": "Unknown requirement."}
+  ],
+  "reorders": [
+    {"groupId": "G1", "order": ["G1.1", "G1.1", "G1.2"], "requirementIds": ["R1"], "reason": "Duplicate item."},
+    {"groupId": "G9", "order": ["G9.1", "G9.2"], "requirementIds": ["R1"], "reason": "Unknown group."},
+    {"groupId": "G2", "order": ["G2.1"], "requirementIds": ["R1"], "reason": "Missing item."},
+    {"groupId": "G2", "order": ["G2.2", "G2.1"], "requirementIds": ["R3"], "reason": "Valid: Docker first."}
+  ],
+  "gaps": []
+}

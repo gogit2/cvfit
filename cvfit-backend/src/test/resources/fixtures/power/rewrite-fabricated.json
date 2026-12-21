@@ -1,0 +1,17 @@
+{
+  "coverageBefore": [
+    {"requirementId": "R3", "status": "MET", "segmentIds": []},
+    {"requirementId": "R4", "status": "MET", "segmentIds": ["S1"]}
+  ],
+  "edits": [
+    {"segmentId": "S9", "newText": "Developed backend payment services in Java with Spring Boot, handling 50% of the company's card traffic.", "type": "REWORD", "requirementIds": ["R1"], "evidence": ["Developed payment services in Java with Spring Boot"], "reason": "Valid one."},
+    {"segmentId": "S11", "newText": "Improved API response times on Kubernetes by caching reference data and tuning SQL queries.", "type": "REWORD", "requirementIds": ["R3"], "evidence": ["Improved API response times"], "reason": "Invented tool."},
+    {"segmentId": "S10", "newText": "Led a team of 10 engineers and introduced weekly design reviews for R&D projects.", "type": "REWORD", "requirementIds": ["R4"], "evidence": ["Led a team of four engineers"], "reason": "Invented number."},
+    {"segmentId": "S13", "newText": "Designed PostgreSQL schemas and wrote SQL reports for the finance department and its auditors.", "type": "REWORD", "requirementIds": ["R2"], "evidence": ["Managed AWS infrastructure for the finance team"], "reason": "Evidence not in CV."},
+    {"segmentId": "S7", "newText": "Lead Backend Architect, Acme Corp", "type": "REWORD", "requirementIds": ["R1"], "evidence": ["Senior Backend Developer"], "reason": "Changes a title."},
+    {"segmentId": "S1", "newText": "Jane Doe, Backend Expert", "type": "REWORD", "requirementIds": ["R1"], "evidence": ["Backend developer"], "reason": "Header."},
+    {"segmentId": "S16", "newText": "Java, Spring Boot, SQL, PostgreSQL, Docker", "type": "SURFACE", "requirementIds": ["R3"], "evidence": ["Docker image"], "reason": "Drops Git."}
+  ],
+  "reorders": [],
+  "gaps": []
+}
