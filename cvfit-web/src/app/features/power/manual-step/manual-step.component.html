@@ -1,0 +1,96 @@
+<section class="step" data-testid="power-step-manual" aria-labelledby="power-manual-title">
+  <h2 id="power-manual-title" class="step-heading" tabindex="-1">
+    {{ isOpenInClaude() ? 'Run the prompt in Claude' : 'Run the prompt in your own AI' }}
+  </h2>
+
+  @if (store.manualStatus() === 'loading') {
+    <p role="status" class="loading">
+      <mat-progress-spinner mode="indeterminate" [diameter]="20" aria-hidden="true" />
+      Preparing your prompt…
+    </p>
+  } @else if (!store.manualPrompt()) {
+    @if (store.manualError(); as err) {
+      <app-error-banner [error]="err" [actionLabel]="fixStep() ? 'Fix this' : null" (action)="onFix()" />
+    }
+  } @else {
+    @let p = store.manualPrompt()!;
+    <p class="step-lead" data-testid="power-manual-notice">
+      CVFit has not sent your CV to any AI. You send the prompt yourself, then paste the answer below. It contains
+      your CV text without the header, contact details or comments. Nothing is saved.
+    </p>
+
+    <ol class="manual-steps">
+      <li>
+        <h3 class="sub-title">Copy the prompt</h3>
+        <mat-form-field appearance="outline" class="wide" subscriptSizing="dynamic">
+          <mat-label>Prompt for your AI</mat-label>
+          <textarea matInput #promptBox readonly rows="6" data-testid="power-prompt" [value]="p.prompt"></textarea>
+          <mat-hint>{{ p.promptChars | number: '1.0-0' : 'en-US' }} characters</mat-hint>
+        </mat-form-field>
+        <div class="row">
+          <button mat-flat-button type="button" data-testid="power-copy-prompt" (click)="copyPrompt()">
+            <mat-icon aria-hidden="true">content_copy</mat-icon>
+            Copy prompt
+          </button>
+          <a mat-stroked-button data-testid="power-open-app" [href]="safeDesktopUrl()" (click)="onOpenApp()">
+            <mat-icon aria-hidden="true">open_in_new</mat-icon>
+            Open Claude app
+          </a>
+          <a
+            mat-stroked-button
+            data-testid="power-open-web"
+            [href]="webUrl()"
+            target="_blank"
+            rel="noopener noreferrer"
+            (click)="onOpenWeb()"
+          >
+            <mat-icon aria-hidden="true">open_in_browser</mat-icon>
+            Open Claude in browser
+            <span class="visually-hidden">(opens in a new tab)</span>
+          </a>
+        </div>
+        @if (copyFailed()) {
+          <p class="field-error" role="alert">Your browser blocked copying. Select the prompt text and copy it yourself.</p>
+        }
+        <p class="hint" role="status" aria-live="polite">
+          @if (openedMessage(); as msg) { {{ msg }} }
+        </p>
+      </li>
+
+      <li>
+        <h3 class="sub-title" id="power-answer-title">Paste the AI's full answer here</h3>
+        <form (submit)="$event.preventDefault(); submit()" novalidate aria-labelledby="power-answer-title">
+          <mat-form-field appearance="outline" class="wide" subscriptSizing="dynamic">
+            <mat-label>AI answer</mat-label>
+            <textarea
+              matInput
+              rows="8"
+              dir="auto"
+              data-testid="power-answer"
+              [value]="store.manualAnswer()"
+              (input)="onAnswerInput($event)"
+              [attr.aria-invalid]="answerTooLong()"
+            ></textarea>
+            <mat-hint align="end" [class.over]="answerTooLong()">
+              {{ answerLength() | number: '1.0-0' : 'en-US' }} / 100,000
+            </mat-hint>
+          </mat-form-field>
+          @if (answerTooLong()) {
+            <p class="field-error" aria-live="polite">The answer is longer than 100,000 characters.</p>
+          }
+          @if (store.manualError(); as err) {
+            <app-error-banner [error]="err" [actionLabel]="fixStep() ? 'Fix this' : null" (action)="onFix()" />
+          }
+          <button mat-flat-button type="submit" data-testid="power-submit-answer" [disabled]="!canSubmit()">
+            @if (store.isSubmittingAnswer()) {
+              <mat-progress-spinner mode="indeterminate" [diameter]="18" aria-hidden="true" />
+              Checking every change…
+            } @else {
+              Check the answer
+            }
+          </button>
+        </form>
+      </li>
+    </ol>
+  }
+</section>
