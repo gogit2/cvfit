@@ -1,0 +1,138 @@
+<section class="step review" data-testid="power-step-review" aria-labelledby="power-review-title">
+  <h2 id="power-review-title" class="step-heading" tabindex="-1">Review and download</h2>
+
+  @if (store.isLoading()) {
+    <div class="cv-card" role="status">
+      <app-progress [steps]="progressSteps" />
+    </div>
+  } @else if (store.error(); as err) {
+    <app-error-banner [error]="err" [actionLabel]="fixStep() ? fixLabel() : null" (action)="onFix()" />
+  } @else if (summary(); as s) {
+    <div class="cv-card summary" data-testid="power-summary">
+      <div class="stat">
+        <span class="stat-value" data-testid="power-kept">{{ s.kept }} / {{ s.total }}</span>
+        <span class="stat-label">changes kept</span>
+      </div>
+      <div class="stat">
+        <span class="stat-value" data-testid="power-addressed">{{ s.before }} → {{ s.after }}</span>
+        <span class="stat-label">of {{ s.requirements }} job requirements addressed</span>
+      </div>
+      <div class="stat">
+        <span class="stat-value">{{ s.gaps }}</span>
+        <span class="stat-label">{{ s.gaps === 1 ? 'gap' : 'gaps' }} your CV can't truthfully cover</span>
+      </div>
+    </div>
+
+    @if (s.dropped > 0) {
+      <p class="note" data-testid="power-dropped">
+        <mat-icon aria-hidden="true">verified_user</mat-icon>
+        {{ s.dropped }} suggested {{ s.dropped === 1 ? 'change was' : 'changes were' }} removed because they couldn't be
+        backed by your CV or could break the file.
+      </p>
+    }
+    @for (note of store.result()?.notes ?? []; track note) {
+      <p class="note"><mat-icon aria-hidden="true">info</mat-icon> {{ note }}</p>
+    }
+
+    @if (cards().length > 0) {
+      <div class="changes-head">
+        <h3 class="section-title">Changes ({{ cards().length }})</h3>
+        <div class="bulk">
+          <button mat-stroked-button type="button" data-testid="power-accept-all" (click)="store.setAllAccepted(true)">
+            Accept all
+          </button>
+          <button mat-stroked-button type="button" data-testid="power-reject-all" (click)="store.setAllAccepted(false)">
+            Reject all
+          </button>
+        </div>
+      </div>
+
+      <ul class="changes" role="list">
+        @for (card of cards(); track card.change.id) {
+          <li class="cv-card change" [class.rejected]="!isAccepted(card.change.id)" [attr.data-testid]="'power-change-' + card.change.id">
+            <div class="change-top">
+              <span class="chip type">{{ card.label }}</span>
+              <mat-slide-toggle
+                [checked]="isAccepted(card.change.id)"
+                (change)="store.setAccepted(card.change.id, $event.checked)"
+                [attr.data-testid]="'power-toggle-' + card.change.id"
+                [aria-label]="(isAccepted(card.change.id) ? 'Keep' : 'Skip') + ' change ' + card.change.id + ': ' + card.label"
+              >
+                {{ isAccepted(card.change.id) ? 'Kept' : 'Skipped' }}
+              </mat-slide-toggle>
+            </div>
+
+            @if (card.change.type === 'REORDER') {
+              <div class="orders">
+                <div>
+                  <h4 class="label">Before</h4>
+                  <ol dir="auto">
+                    @for (item of card.beforeOrder; track $index) { <li>{{ item }}</li> }
+                  </ol>
+                </div>
+                <div>
+                  <h4 class="label">After</h4>
+                  <ol dir="auto">
+                    @for (item of card.afterOrder; track $index) { <li>{{ item }}</li> }
+                  </ol>
+                </div>
+              </div>
+            } @else {
+              <p class="diff" dir="auto" data-testid="power-diff">
+                @for (part of card.diff; track $index) {
+                  @switch (part.kind) {
+                    @case ('added') { <ins>{{ part.text }}</ins> }
+                    @case ('removed') { <del>{{ part.text }}</del> }
+                    @default { <span>{{ part.text }}</span> }
+                  }
+                }
+              </p>
+            }
+
+            <div class="reqs" aria-label="Job requirements this change targets">
+              @for (req of card.requirements; track req.id) {
+                <span class="chip req" dir="auto" [title]="req.text">{{ req.text }}</span>
+              }
+            </div>
+
+            @if (card.change.evidence.length > 0) {
+              <div class="evidence">
+                <h4 class="label">From your CV</h4>
+                @for (quote of card.change.evidence; track $index) {
+                  <blockquote dir="auto">{{ quote }}</blockquote>
+                }
+              </div>
+            }
+            @if (card.change.reason) {
+              <p class="reason" dir="auto">{{ card.change.reason }}</p>
+            }
+          </li>
+        }
+      </ul>
+    }
+
+    @if (gaps().length > 0) {
+      <h3 class="section-title">Still not covered</h3>
+      <ul class="gaps" role="list" data-testid="power-gaps">
+        @for (gap of gaps(); track gap.id) {
+          <li class="cv-card gap">
+            <span class="chip status" [class.partial]="gap.status === 'PARTIAL'">{{ gap.statusLabel }}</span>
+            <p class="gap-text" dir="auto">{{ gap.text }}</p>
+            @if (gap.suggestion) {
+              <p class="hint" dir="auto">{{ gap.suggestion }}</p>
+            }
+          </li>
+        }
+      </ul>
+    }
+
+    <div class="actions">
+      <button mat-flat-button type="button" class="download" data-testid="power-download" (click)="download()">
+        <mat-icon aria-hidden="true">download</mat-icon>
+        Download {{ store.downloadName() }}
+      </button>
+      <button mat-button type="button" data-testid="power-start-over" (click)="startOver.emit()">Start over</button>
+    </div>
+    <p class="hint">Compile it with your usual LaTeX setup. Your original file is unchanged.</p>
+  }
+</section>
