@@ -1,0 +1,147 @@
+<div class="power">
+  <header class="power-header">
+    <h1 class="power-title">Power my CV</h1>
+    <p class="power-lead">
+      Upload your CV's LaTeX source and a job description. CVFit rewords and reorders what is already in your
+      CV to match the job — it never adds skills or experience you don't have.
+    </p>
+  </header>
+
+  <app-stepper
+    class="stepper"
+    [steps]="steps()"
+    [current]="current()"
+    [completed]="completed()"
+    [reachable]="reachable()"
+    [disabled]="store.isLoading()"
+    (goTo)="goTo($event)"
+  />
+
+  <div class="step-container" [class.cv-card]="current() !== Step.REVIEW">
+    @switch (current()) {
+      @case (Step.UPLOAD) {
+        <section class="step" data-testid="power-step-upload" aria-labelledby="power-upload-title">
+          <h2 id="power-upload-title" class="step-heading" tabindex="-1">{{ titles[Step.UPLOAD] }}</h2>
+          <p class="step-lead">Choose the .tex file of your CV. Other files it uses (classes, images) are not needed.</p>
+          <app-upload-dropzone
+            [file]="store.texFile()"
+            [accept]="texAccept"
+            [validator]="texValidator"
+            hint="LaTeX source (.tex), up to 5 MB"
+            (fileChange)="store.setTexFile($event)"
+          />
+        </section>
+      }
+      @case (Step.JOB) {
+        <section class="step" data-testid="power-step-job" aria-labelledby="power-job-title">
+          <h2 id="power-job-title" class="step-heading" tabindex="-1">{{ titles[Step.JOB] }}</h2>
+          @if (jdFromResults()) {
+            <p class="step-lead" data-testid="power-jd-prefilled">
+              <mat-icon aria-hidden="true" inline>info</mat-icon>
+              We filled in the job description from your match analysis. You can change it.
+            </p>
+          } @else {
+            <p class="step-lead">Paste the full job ad, including the requirements section.</p>
+          }
+          <mat-form-field appearance="outline" class="jd-field" subscriptSizing="dynamic">
+            <mat-label>Job description</mat-label>
+            <textarea
+              matInput
+              id="power-job-description"
+              rows="12"
+              [value]="store.jobDescription()"
+              (input)="onJobInput($event)"
+              (blur)="jdTouched.set(true)"
+              [attr.aria-invalid]="jdShowError()"
+              aria-describedby="power-jd-error"
+            ></textarea>
+            <mat-hint align="start">Between 100 and 15,000 characters.</mat-hint>
+            <mat-hint align="end" [class.over]="jdLength() > JD_MAX">{{ jdLength() | number: '1.0-0' : 'en-US' }} / 15,000</mat-hint>
+          </mat-form-field>
+          <p id="power-jd-error" class="field-error" aria-live="polite">
+            @if (jdShowError()) {
+              {{ jdErrorText() }}
+            }
+          </p>
+        </section>
+      }
+      @case (Step.OPTION) {
+        <section class="step" data-testid="power-step-option" aria-labelledby="power-option-title">
+          <h2 id="power-option-title" class="step-heading" tabindex="-1">{{ titles[Step.OPTION] }}</h2>
+          <form (submit)="$event.preventDefault(); run()" novalidate aria-labelledby="power-option-title" class="option-form">
+            @if (store.optionsStatus() === 'loading') {
+              <p role="status">Loading options…</p>
+            } @else if (store.options().length === 0) {
+              <p class="field-error" role="alert">No AI option is available on this server right now. Please try again later.</p>
+            } @else {
+              <app-option-picker
+                [options]="store.options()"
+                [selected]="store.selectedOptionId()"
+                [disabled]="store.isLoading()"
+                (selectedChange)="onOptionSelected($event)"
+              />
+            }
+            <p class="consent-notice" id="power-consent-notice">
+              <mat-icon aria-hidden="true">shield</mat-icon>
+              <span>
+                {{ consentText() }} {{ privacyNote }}
+                <a routerLink="/privacy">Read the privacy notice</a>
+              </span>
+            </p>
+            <mat-checkbox
+              data-testid="power-consent"
+              [checked]="store.consent()"
+              (change)="store.setConsent($event.checked)"
+              aria-describedby="power-consent-notice"
+            >
+              I agree that my CV is processed for this request.
+            </mat-checkbox>
+            @if (store.selectedOption()?.requiresTrainingConsent) {
+              <mat-checkbox
+                data-testid="power-training-consent"
+                [checked]="store.trainingConsent()"
+                (change)="store.setTrainingConsent($event.checked)"
+              >
+                {{ trainingLabel() }}
+              </mat-checkbox>
+            }
+            <button mat-flat-button type="submit" class="run" data-testid="power-run" [disabled]="!canRun()">
+              <mat-icon aria-hidden="true">{{ store.isManual() ? 'content_paste_go' : 'bolt' }}</mat-icon>
+              {{ store.isManual() ? 'Get the prompt' : 'Power my CV' }}
+            </button>
+          </form>
+        </section>
+      }
+      @case (Step.MANUAL) {
+        <app-power-manual-step (done)="onManualDone()" (fix)="fix($event)" />
+      }
+      @case (Step.REVIEW) {
+        <app-power-review-step (fix)="fix($event)" (startOver)="startOver()" />
+      }
+    }
+
+    @if (current() !== Step.REVIEW) {
+      <div class="wizard-nav">
+        @if (current() !== Step.UPLOAD) {
+          <button mat-button type="button" data-testid="power-back" (click)="back()">
+            <mat-icon aria-hidden="true">arrow_back</mat-icon>
+            Back
+          </button>
+        }
+        @if (current() !== Step.OPTION && current() !== Step.MANUAL) {
+          <button
+            mat-flat-button
+            type="button"
+            class="next"
+            data-testid="power-next"
+            [disabled]="!validity()[current()]"
+            (click)="next()"
+          >
+            Next
+            <mat-icon iconPositionEnd aria-hidden="true">arrow_forward</mat-icon>
+          </button>
+        }
+      </div>
+    }
+  </div>
+</div>
