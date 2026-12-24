@@ -1,0 +1,59 @@
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+
+@Component({
+  selector: 'app-privacy-page',
+  imports: [RouterLink, MatButtonModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <article class="privacy cv-card">
+      <h1>Privacy notice</h1>
+      <p>CVFit is built to keep as little of your information as possible.</p>
+      <h2>What happens to your CV</h2>
+      <ul>
+        <li>Your CV and the job description are processed <strong>only for the request you make</strong>.</li>
+        <li>They are <strong>not saved</strong> on our servers and their content is <strong>not written to logs</strong> or error reports.</li>
+        <li>Before any analysis, <strong>contact details are removed</strong> from your CV text: email addresses, phone numbers and web/profile links.</li>
+        <li>Where the text goes depends on the analysis option you choose, which is always named before you submit:
+          <ul>
+            <li><strong>Claude</strong>: sent to Anthropic for analysis.</li>
+            <li><strong>Local model</strong>: analyzed by a model on the CVFit server; not sent to an outside AI.</li>
+            <li><strong>Google Gemini</strong>: sent to Google. On Google's free tier, Google may use the content to improve its
+              products and it may be reviewed by people; this option asks for your separate consent.</li>
+            <li><strong>Use your own AI / Open in Claude</strong>: CVFit reads your file only to build a prompt. You send that prompt
+              to an AI service of your choice yourself; CVFit does not send it to any AI.</li>
+          </ul>
+        </li>
+        <li>The results live only in your browser tab. Refreshing or closing the page clears them; your CV, the job description and the results are never kept in browser storage.</li>
+        <li>The only thing CVFit remembers on your device is your Light / Dark / System theme choice.</li>
+      </ul>
+      <h2>Power my CV (LaTeX)</h2>
+      <ul>
+        <li>Your <code>.tex</code> file is processed <strong>in memory for this request only</strong> and is not saved.</li>
+        <li>Only the text of your CV is used. Your header (name, contact details), LaTeX comments and layout commands are
+          <strong>never sent to an AI or put in a prompt</strong>, and contact details are removed from the text that is.</li>
+        <li>The same options apply as above. With "Use your own AI" / "Open in Claude", your file's text comes back to your
+          browser so it can be checked again with the AI's answer; CVFit still sends nothing to an AI.</li>
+        <li>Your tailored file is <strong>built in your browser</strong>. It is never stored on our servers.</li>
+      </ul>
+      <h2>No account, no history</h2>
+      <p>You don't need to sign in, and CVFit does not keep a history of your analyses.</p>
+      <h2>Your consent</h2>
+      <p>We ask for your consent each time before your CV is analysed. If you don't agree, don't submit your CV.</p>
+      <p><a mat-stroked-button routerLink="/">Back to CVFit</a></p>
+    </article>
+  `,
+  styles: `
+    :host { display: block; padding: var(--cv-space-4); }
+    .privacy { max-width: 760px; margin: var(--cv-space-4) auto; padding: var(--cv-space-5) var(--cv-space-6); }
+    h1 { font: var(--mat-sys-headline-medium); font-weight: 700; margin-top: 0; }
+    h2 { font: var(--mat-sys-title-medium); margin-top: var(--cv-space-5); }
+    li { margin-bottom: var(--cv-space-2); }
+    @media (max-width: 599.98px) {
+      :host { padding: var(--cv-space-3); }
+      .privacy { padding: var(--cv-space-4); margin-top: 0; }
+    }
+  `,
+})
+export class PrivacyPage {}
