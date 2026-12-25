@@ -41,6 +41,7 @@ import { MatButtonModule } from '@angular/material/button';
       <ul>
         <li>Your CV is used to suggest searches. The job-related parts (skills, titles, years, languages) and the
           <strong>text of the jobs found</strong> are sent to the AI you choose. Nothing is saved.</li>
+        <li>If you type job titles instead, no CV or AI is used. Your search goes only to the job boards you choose.</li>
         <li>The CVFit extension reads only job pages, in the windows it opens, on the boards you allow. It never reads
           your messages, passwords or cookies.</li>
         <li>The job boards see your visits like any other visit. If you use your own account, the board may limit or ban it.</li>

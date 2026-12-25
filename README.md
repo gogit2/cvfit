@@ -114,9 +114,11 @@ own AI and paste the answer) → review changes → download `<name>-powered.tex
 
 ## Find jobs
 
-1. Upload your CV and agree to how it is used.
-2. Edit the suggested search words, add a place, and choose how new the jobs must be (last 24 hours to
-   last month, or any time). Jobs that show no date are kept and marked.
+1. Choose how to search:
+   - **Use my CV:** agree to how it is used, and an AI suggests search words you can edit.
+   - **Type job titles:** no CV and no AI. CVFit only searches and lists the jobs, without fit labels.
+2. Add a place and choose how new the jobs must be (last 24 hours to last month, or any time). Jobs that
+   show no date are kept and marked.
 3. Choose the boards, a time limit for each (1 to 30 minutes), and a private window or your own account.
 4. Each board opens in its own window. Jobs appear in CVFit as they are found; you can stop any time.
 
@@ -128,8 +130,8 @@ send it to Match my CV or Power my CV.
 Status, Applied on and Notes. The file is made in your browser. Results are cleared when you refresh or
 close the page, so download them first if you want to keep them.
 
-- Needs the CVFit extension (see `cvfit-extension/README.md`) and `claude` or `gemini` in
-  `CVFIT_OPTIONS_ENABLED`. The local model is too slow for this.
+- Needs the CVFit extension (see `cvfit-extension/README.md`). Searching with a CV also needs `claude` or
+  `gemini` in `CVFIT_OPTIONS_ENABLED`. The local model is too slow for this.
 - It only searches, scrolls and opens jobs. It never applies, messages or posts, and it pauses at a
   login or captcha.
 - LinkedIn and Facebook run in assisted mode: you search and scroll, CVFit collects and checks.

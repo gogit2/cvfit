@@ -232,6 +232,9 @@ in.
   assisted mode (the user does, and CVFit only collects and judges visible items). The mode MUST be
   shown before Start. In assisted mode no page action is performed for the user.
 
+- **FR-032**: The CV MUST be optional. Users MAY instead type job titles, a location and a date range.
+  CVFit then only searches and lists: no AI is used, nothing is judged, and no fit labels are shown.
+  This choice MUST also work on a server with no AI turned on.
 - **FR-033**: Users MUST be able to choose how new the jobs must be. Jobs known to be older are left out;
   jobs that show no date are kept and marked.
 
