@@ -18,8 +18,8 @@
   transition: border-color 150ms ease, background-color 150ms ease;
 
   &:hover, &.dragging {
-    border-color: var(--cv-accent-blue);
-    background: color-mix(in srgb, var(--cv-blue) 22%, var(--cv-surface-solid));
+    border-color: var(--cv-primary);
+    background: var(--cv-primary-soft);
     color: var(--mat-sys-on-primary-container);
   }
 

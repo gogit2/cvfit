@@ -53,13 +53,13 @@
 
 .current .item { color: var(--mat-sys-on-surface); font-weight: 600; }
 .current .marker {
-  border-color: var(--cv-blue);
-  background: var(--cv-gradient-brand);
-  color: var(--cv-on-pastel);
+  border-color: var(--cv-primary);
+  background: var(--cv-primary);
+  color: var(--cv-on-primary);
 }
 .done .marker {
-  border-color: var(--cv-accent-blue);
-  color: var(--cv-accent-blue);
+  border-color: var(--cv-primary);
+  color: var(--cv-primary);
 }
 
 .compact-label {

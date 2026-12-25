@@ -1,10 +1,9 @@
-// CVFit global styles (003-modern-ui-wizard).
-// Material 3 theme generated from the pastel brand colors (#80ADF2 primary, #A4B9E3 secondary,
-// #EDCAEB tertiary, #DFCBE7 neutral; see styles/_theme-colors.scss) and emitted with CSS
-// light-dark(), so a single theme serves both modes. The active mode follows `color-scheme`: the device setting by default,
-// or the manual choice set by ThemeService via `html[data-theme]`.
+// CVFit global styles (003-modern-ui-wizard, 006 teal and sand).
+// Material 3 theme generated from teal #0B6B80 and sand #ECD0A4 (styles/_theme-colors.scss) and emitted
+// with CSS light-dark(), so a single theme serves both modes. The active mode follows `color-scheme`:
+// the device setting by default, or the manual choice set by ThemeService via `html[data-theme]`.
 @use '@angular/material' as mat;
-@use '@fontsource-variable/inter';
+@use '@fontsource-variable/figtree';
 @use 'styles/tokens';
 @use 'styles/theme-colors';
 
@@ -18,25 +17,38 @@ html {
         tertiary: theme-colors.$tertiary-palette,
       ),
       typography: (
-        plain-family: ('Inter Variable', system-ui, sans-serif),
-        brand-family: ('Inter Variable', system-ui, sans-serif),
+        plain-family: ('Figtree Variable', system-ui, sans-serif),
+        brand-family: ('Figtree Variable', system-ui, sans-serif),
       ),
       density: 0,
     )
   );
+  // The exact brand colors instead of the nearest generated tones.
+  --mat-sys-primary: var(--cv-primary);
+  --mat-sys-on-primary: var(--cv-on-primary);
+  --mat-sys-primary-container: var(--cv-primary-soft);
+  --mat-sys-on-primary-container: var(--cv-text);
+  --mat-sys-secondary-container: var(--cv-primary-soft);
+  --mat-sys-on-secondary-container: var(--cv-text);
+  --mat-sys-tertiary-container: var(--cv-sand-soft);
+  --mat-sys-on-tertiary-container: var(--cv-text);
+  --mat-sys-surface: var(--cv-surface);
+  --mat-sys-on-surface: var(--cv-text);
+  --mat-sys-on-surface-variant: var(--cv-text-muted);
+  --mat-sys-outline-variant: var(--cv-border);
+  // Quiet neutral surfaces: sand is kept for highlights.
+  --mat-sys-surface-container-lowest: var(--cv-surface);
+  --mat-sys-surface-container-low: light-dark(#fbfaf8, #191d1e);
+  --mat-sys-surface-container: light-dark(#f5f4f1, #252a2c);
+  --mat-sys-surface-container-high: light-dark(#eeedea, #2c3234);
+  --mat-sys-surface-container-highest: light-dark(#e5e4e0, #363c3e);
 }
 
 html[data-theme='light'] { color-scheme: light; }
 html[data-theme='dark'] { color-scheme: dark; }
 
 body {
-  // Soft pastel gradient with two blurred color glows; fixed so it doesn't scroll with content.
-  background-color: var(--cv-bg-2);
-  background-image:
-    radial-gradient(600px circle at 8% 0%, var(--cv-glow-1), transparent 60%),
-    radial-gradient(700px circle at 100% 30%, var(--cv-glow-2), transparent 60%),
-    var(--cv-page-gradient);
-  background-attachment: fixed;
+  background: var(--cv-page);
   min-height: 100%;
   color: var(--mat-sys-on-surface);
   font: var(--mat-sys-body-medium);
@@ -52,9 +64,9 @@ html, body { max-width: 100%; }
 body { min-width: 320px; overflow-x: clip; }
 img, svg, video { max-width: 100%; height: auto; }
 
-h1, h2, h3 { letter-spacing: -0.01em; }
+h1, h2, h3 { letter-spacing: -0.02em; }
 
-a { color: var(--cv-accent-blue); }
+a { color: var(--cv-primary); }
 
 // Visible keyboard focus (WCAG 2.4.7) using the accent color.
 a:focus-visible,
@@ -73,38 +85,18 @@ button:focus-visible,
   padding: var(--cv-space-5);
   border-radius: var(--cv-radius-card);
   background: var(--cv-surface);
-  border: 1px solid var(--cv-border);
+  border: 1px solid light-dark(transparent, var(--cv-border));
   box-shadow: var(--cv-shadow-card);
-  backdrop-filter: blur(10px);
 }
 
-// Gradient brand text (headings): readable deep blue → plum, never the light pastels.
-.cv-gradient-text {
-  background: var(--cv-gradient-text);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: var(--cv-accent-blue);
-  -webkit-text-fill-color: transparent;
-}
+// Primary (filled) buttons.
+.mat-mdc-unelevated-button { --mat-button-filled-label-text-weight: 700; }
+.mat-mdc-unelevated-button:not(:disabled):not(.mat-mdc-button-disabled):hover { filter: brightness(1.08); }
 
-// Primary (filled) buttons: pastel brand gradient with dark navy text (≥ 6.7:1).
-.mat-mdc-unelevated-button:not(:disabled):not(.mat-mdc-button-disabled) {
-  background-image: var(--cv-gradient-brand);
-  background-color: var(--cv-blue);
-  color: var(--cv-on-pastel) !important;
-  font-weight: 600;
-  box-shadow: 0 1px 2px var(--cv-shadow-color-near), 0 4px 12px rgb(128 173 242 / 0.35);
-  transition: box-shadow 0.2s ease, filter 0.2s ease;
-}
-.mat-mdc-unelevated-button:not(:disabled):not(.mat-mdc-button-disabled):hover {
-  filter: saturate(1.15) brightness(0.98);
-  box-shadow: 0 2px 4px var(--cv-shadow-color-near), 0 8px 20px rgb(128 173 242 / 0.45);
-}
-
-// Outlined / stroked buttons: soft blue border in the brand hue.
+// Outlined / stroked buttons: quiet border, plain text.
 .mat-mdc-outlined-button:not(:disabled) {
   --mat-button-outlined-outline-color: var(--cv-border-strong);
-  --mat-button-outlined-label-text-color: var(--cv-accent-blue);
+  --mat-button-outlined-label-text-color: var(--cv-text);
 }
 
 // Form fields and Material controls pick their accents from the generated palette; tint the

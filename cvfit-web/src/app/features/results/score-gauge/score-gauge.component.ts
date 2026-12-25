@@ -65,10 +65,10 @@ export function prefersReducedMotion(): boolean {
     .gauge { position: relative; width: 148px; height: 148px; flex: none; }
     svg { width: 100%; height: 100%; display: block; }
     circle { fill: none; stroke-width: 10; }
-    .track { stroke: color-mix(in srgb, var(--cv-lavender) 45%, var(--mat-sys-surface-container-highest)); }
+    .track { stroke: var(--cv-primary-soft); }
     .value { stroke: url(#cv-gauge-gradient); stroke-linecap: round; }
-    .stop-1 { stop-color: var(--cv-gauge-1); }
-    .stop-2 { stop-color: var(--cv-gauge-2); }
+    .stop-1 { stop-color: var(--cv-primary); }
+    .stop-2 { stop-color: var(--cv-primary); }
     .value.animate { animation: cv-gauge-fill ${GAUGE_DURATION_MS}ms cubic-bezier(0.2, 0.8, 0.2, 1); }
     @keyframes cv-gauge-fill {
       from { stroke-dashoffset: var(--cv-gauge-circumference); }

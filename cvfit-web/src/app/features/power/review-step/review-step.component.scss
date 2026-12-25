@@ -44,8 +44,8 @@
 .reqs { display: flex; flex-wrap: wrap; gap: var(--cv-space-2); }
 
 .diff { margin: 0; line-height: 1.6; white-space: pre-wrap; }
-.diff ins { background: color-mix(in srgb, var(--mat-sys-primary) 18%, transparent); text-decoration: none; border-radius: 3px; }
-.diff del { background: color-mix(in srgb, var(--mat-sys-error) 15%, transparent); color: var(--mat-sys-on-surface-variant); border-radius: 3px; }
+.diff ins { background: var(--cv-added); text-decoration: none; border-radius: 3px; }
+.diff del { background: var(--cv-removed); color: var(--mat-sys-on-surface-variant); border-radius: 3px; }
 
 .orders { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--cv-space-3); }
 .orders ol { margin: 0; padding-inline-start: 1.25rem; }
