@@ -80,7 +80,7 @@ class ApiContractIT {
 
     @Test
     void contractVersionIncludesJobSearch() throws Exception {
-        assertThat(((Map<?, ?>) contract().get("info")).get("version")).isEqualTo("1.4.0");
+        assertThat(((Map<?, ?>) contract().get("info")).get("version")).isEqualTo("1.5.0");
     }
 
     @Test

@@ -33,6 +33,10 @@ import org.junit.jupiter.api.Test;
 
 class PowerServiceTest {
 
+    @org.junit.jupiter.api.extension.RegisterExtension
+    final com.cvfit.support.UserKey userKey = new com.cvfit.support.UserKey();
+
+
     private static final String JD = TexFixtures.jd("backend-java.txt");
     private FakeAiClient ai;
     private PowerService service;
@@ -40,7 +44,7 @@ class PowerServiceTest {
     @BeforeEach
     void setUp() {
         ai = new FakeAiClient();
-        CvfitProperties props = new CvfitProperties(new CvfitProperties.Ai("m", "k", "http://x", 5, 2),
+        CvfitProperties props = new CvfitProperties(new CvfitProperties.Ai("m", "http://x", 5, 2),
                 List.of(), List.of(), new CvfitProperties.Rate(10, 30, 30));
         StructuredAiCaller caller = new StructuredAiCaller(Validation.buildDefaultValidatorFactory().getValidator(), props);
         service = new PowerService(new JobDescriptionValidator(), new TexDetector(), TexFixtures.segmenter(),

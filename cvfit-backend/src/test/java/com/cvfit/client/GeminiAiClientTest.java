@@ -31,15 +31,15 @@ class GeminiAiClientTest {
     final LogCapture logs = new LogCapture();
 
     private MockWebServer server;
-    private GeminiAiClient client;
+    private AiClient client;
     private final AiPrompt prompt = new AiPrompt("extract-v1", "system " + PROMPT_TEXT, "user " + PROMPT_TEXT, 0, 700);
 
     @BeforeEach
     void setUp() throws IOException {
         server = new MockWebServer();
         server.start();
-        GeminiProperties props = new GeminiProperties(KEY, "gemini-test", server.url("/").toString(), 1, true);
-        client = new GeminiAiClient(GeminiAiClient.buildWebClient(WebClient.builder(), props), props, Duration.ofMillis(10));
+        GeminiProperties props = new GeminiProperties("gemini-test", server.url("/").toString(), 1, true);
+        client = new GeminiAiClient(GeminiAiClient.buildWebClient(WebClient.builder(), props), props, Duration.ofMillis(10)).withKey(KEY);
     }
 
     @AfterEach
@@ -61,14 +61,24 @@ class GeminiAiClientTest {
     }
 
     @Test
-    void quotaErrorRetriedOnceThenUnavailableWithReasonLogged() {
+    void quotaErrorRetriedOnceThenAccountLimitWithReasonLogged() {
         String quota = "{\"error\":{\"code\":429,\"message\":\"Quota exceeded for free tier\",\"status\":\"RESOURCE_EXHAUSTED\"}}";
         server.enqueue(new MockResponse().setResponseCode(429).setHeader("Content-Type", "application/json").setBody(quota));
         server.enqueue(new MockResponse().setResponseCode(429).setHeader("Content-Type", "application/json").setBody(quota));
         assertThatThrownBy(() -> client.complete(prompt))
-                .extracting(e -> ((CvfitException) e).code()).isEqualTo(ErrorCode.AI_UNAVAILABLE);
+                .extracting(e -> ((CvfitException) e).code()).isEqualTo(ErrorCode.AI_ACCOUNT_LIMIT);
         assertThat(server.getRequestCount()).isEqualTo(2);
         assertThat(String.join("\n", logs.lines())).contains("RESOURCE_EXHAUSTED", "Quota exceeded");
+        logs.assertNotContains(KEY, PROMPT_TEXT);
+    }
+
+    @Test
+    void wrongKeyIsReportedWithoutRetry() {
+        server.enqueue(new MockResponse().setResponseCode(400).setHeader("Content-Type", "application/json").setBody(
+                "{\"error\":{\"code\":400,\"message\":\"API key not valid. Please pass a valid API key.\",\"status\":\"INVALID_ARGUMENT\"}}"));
+        assertThatThrownBy(() -> client.complete(prompt))
+                .extracting(e -> ((CvfitException) e).code()).isEqualTo(ErrorCode.API_KEY_INVALID);
+        assertThat(server.getRequestCount()).isEqualTo(1);
         logs.assertNotContains(KEY, PROMPT_TEXT);
     }
 
@@ -99,9 +109,16 @@ class GeminiAiClientTest {
         server.enqueue(new MockResponse().setResponseCode(200).setBody("{\"name\":\"models/gemini-test\"}"));
         assertThat(client.isReachable()).isTrue();
         assertThat(server.takeRequest(1, TimeUnit.SECONDS).getPath()).isEqualTo("/v1beta/models/gemini-test");
-        server.enqueue(new MockResponse().setResponseCode(403));
+        server.enqueue(new MockResponse().setResponseCode(403)); // no key sent, but the service is up
+        assertThat(client.isReachable()).isTrue();
+        server.enqueue(new MockResponse().setResponseCode(503));
         assertThat(client.isReachable()).isFalse();
-        GeminiProperties noKey = new GeminiProperties("", "m", server.url("/").toString(), 1, true);
-        assertThat(new GeminiAiClient(WebClient.create(), noKey, Duration.ZERO).isReachable()).isFalse();
+    }
+
+    @Test
+    void withoutAKeyNothingIsCalled() {
+        assertThatThrownBy(() -> client.withKey(null).complete(prompt))
+                .extracting(e -> ((CvfitException) e).code()).isEqualTo(ErrorCode.API_KEY_REQUIRED);
+        assertThat(server.getRequestCount()).isZero();
     }
 }

@@ -1,6 +1,5 @@
 package com.cvfit.options;
 
-import com.cvfit.config.CvfitProperties;
 import com.cvfit.config.GeminiProperties;
 import com.cvfit.config.OptionsProperties;
 import com.cvfit.error.CvfitException;
@@ -16,7 +15,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Operator-enabled analysis options and their user-facing metadata (FR-001–FR-004, research R2).
- * A server option whose provider is not configured (e.g., no API key) is treated as disabled.
+ * Claude and Gemini run on the user's own API key, so the server needs none.
  */
 @Component
 public class OptionCatalog {
@@ -32,7 +31,7 @@ public class OptionCatalog {
     private final AnalysisOptionId defaultOption;
     private final boolean geminiTrainingUse;
 
-    public OptionCatalog(OptionsProperties options, CvfitProperties cvfit, GeminiProperties gemini,
+    public OptionCatalog(OptionsProperties options, GeminiProperties gemini,
                          @org.springframework.beans.factory.annotation.Value("${cvfit.ai.provider:}") String legacyProvider) {
         this.geminiTrainingUse = gemini.trainingUse();
         Set<AnalysisOptionId> ids = new LinkedHashSet<>();
@@ -40,14 +39,6 @@ public class OptionCatalog {
             Optional<AnalysisOptionId> id = AnalysisOptionId.fromConfigKey(key);
             if (id.isEmpty()) {
                 log.warn("Ignoring unknown analysis option in configuration: {}", key);
-                continue;
-            }
-            if (id.get() == AnalysisOptionId.CLAUDE && isBlank(cvfit.ai().apiKey())) {
-                log.warn("Option 'claude' disabled: ANTHROPIC_API_KEY is not set");
-                continue;
-            }
-            if (id.get() == AnalysisOptionId.GEMINI && isBlank(gemini.apiKey())) {
-                log.warn("Option 'gemini' disabled: GEMINI_API_KEY is not set");
                 continue;
             }
             ids.add(id.get());
@@ -145,9 +136,5 @@ public class OptionCatalog {
         List<Meta> list = new ArrayList<>();
         enabled.forEach(id -> list.add(meta(id)));
         return list;
-    }
-
-    private static boolean isBlank(String s) {
-        return s == null || s.isBlank();
     }
 }

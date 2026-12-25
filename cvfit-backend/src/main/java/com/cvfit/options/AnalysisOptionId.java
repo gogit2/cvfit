@@ -36,6 +36,11 @@ public enum AnalysisOptionId {
         return provider;
     }
 
+    /** Hosted AIs run on the user's own account, with the key the user enters. */
+    public boolean needsUserKey() {
+        return this == CLAUDE || this == GEMINI;
+    }
+
     public static Optional<AnalysisOptionId> fromConfigKey(String key) {
         String k = key == null ? "" : key.strip().toLowerCase();
         return Arrays.stream(values()).filter(o -> o.configKey.equals(k)).findFirst();

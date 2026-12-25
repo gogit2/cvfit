@@ -24,6 +24,10 @@ import org.junit.jupiter.api.Test;
 
 class IntroServiceTest {
 
+    @org.junit.jupiter.api.extension.RegisterExtension
+    final com.cvfit.support.UserKey userKey = new com.cvfit.support.UserKey();
+
+
     private FakeAiClient ai;
     private IntroService service;
     private IntroRequest request;
@@ -31,7 +35,7 @@ class IntroServiceTest {
     @BeforeEach
     void setUp() throws Exception {
         ai = new FakeAiClient();
-        CvfitProperties props = new CvfitProperties(new CvfitProperties.Ai("m", "k", "http://x", 5, 2),
+        CvfitProperties props = new CvfitProperties(new CvfitProperties.Ai("m", "http://x", 5, 2),
                 List.of(), List.of(), new CvfitProperties.Rate(10, 30, 30));
         ObjectMapper mapper = new ObjectMapper();
         service = new IntroService(new PromptLoader(), new StructuredAiCaller(

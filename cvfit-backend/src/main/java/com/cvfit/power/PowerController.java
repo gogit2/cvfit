@@ -1,5 +1,8 @@
 package com.cvfit.power;
 
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
+import io.swagger.v3.oas.annotations.Parameter;
+import com.cvfit.client.UserApiKey;
 import com.cvfit.dto.power.PowerManualPrompt;
 import com.cvfit.dto.power.PowerManualResultRequest;
 import com.cvfit.dto.power.PowerResult;
@@ -55,6 +58,7 @@ public class PowerController {
             mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "503", description = "AI unavailable", content = @Content(
             mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+    @Parameter(name = UserApiKey.HEADER, in = ParameterIn.HEADER, description = UserApiKey.DOC)
     @PostMapping(value = "/power-cvs", consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
     public PowerResult createPowerCv(

@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.cvfit.client.AiClient;
 import com.cvfit.client.AiPrompt;
-import com.cvfit.config.CvfitProperties;
 import com.cvfit.config.GeminiProperties;
 import com.cvfit.config.OptionsProperties;
 import com.cvfit.dto.AnalysisOption;
@@ -33,9 +32,7 @@ class AvailabilityServiceTest {
 
     private final OptionCatalog catalog = new OptionCatalog(
             new OptionsProperties(List.of("claude", "local", "manual"), "local"),
-            new CvfitProperties(new CvfitProperties.Ai("m", "k", "http://x", 5, 2), List.of(), List.of(),
-                    new CvfitProperties.Rate(10, 30, 30)),
-            new GeminiProperties("", "g", "http://g", 60, true), null);
+            new GeminiProperties("g", "http://g", 60, true), null);
 
     private static AnalysisOption find(List<AnalysisOption> list, AnalysisOptionId id) {
         return list.stream().filter(o -> o.id() == id).findFirst().orElseThrow();

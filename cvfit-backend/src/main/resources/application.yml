@@ -23,11 +23,11 @@ server:
     include-exception: false
 
 cvfit:
+  # Claude and Gemini use the API key each user enters; the server holds no keys
   ai:
     # Legacy: used only to pick the default option when CVFIT_OPTIONS_DEFAULT is empty (claude | ollama)
     provider: ${CVFIT_AI_PROVIDER:claude}
     model: ${CVFIT_AI_MODEL:claude-sonnet-5-5}
-    api-key: ${ANTHROPIC_API_KEY:}
     base-url: ${CVFIT_AI_BASE_URL:https://api.anthropic.com}
     timeout-seconds: 25
     max-retries: 2
@@ -40,7 +40,6 @@ cvfit:
     # Context window. Larger = longer CVs, but more memory (slower on small GPUs).
     num-ctx: ${CVFIT_OLLAMA_NUM_CTX:8192}
   gemini:
-    api-key: ${GEMINI_API_KEY:}
     # Not verified against the live model list (needs a key); taken from Google's structured-output docs example
     model: ${CVFIT_GEMINI_MODEL:gemini-3.6-flash}
     base-url: ${CVFIT_GEMINI_BASE_URL:https://generativelanguage.googleapis.com}

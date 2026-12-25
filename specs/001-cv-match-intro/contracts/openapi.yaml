@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: CVFit API
-  version: 1.4.0
+  version: 1.5.0
   description: >
     Stateless API for CV-to-job matching and recruiter intro generation.
     Nothing is stored; CV and job description content is never logged.
@@ -11,6 +11,7 @@ paths:
   /analyses:
     post:
       operationId: createAnalysis
+      parameters: [{ $ref: '#/components/parameters/UserApiKey' }]
       summary: Analyze a CV against a job description and generate a default intro paragraph
       requestBody:
         required: true
@@ -59,6 +60,7 @@ paths:
   /intros:
     post:
       operationId: createIntro
+      parameters: [{ $ref: '#/components/parameters/UserApiKey' }]
       summary: Regenerate the intro paragraph from previously returned profiles
       requestBody:
         required: true
@@ -259,6 +261,7 @@ paths:
   /power-cvs:
     post:
       operationId: createPowerCv
+      parameters: [{ $ref: '#/components/parameters/UserApiKey' }]
       summary: Tailor a LaTeX CV to a job with a server-side AI option
       requestBody:
         required: true
@@ -335,6 +338,7 @@ paths:
   /job-search-plans:
     post:
       operationId: createJobSearchPlan
+      parameters: [{ $ref: '#/components/parameters/UserApiKey' }]
       summary: Suggest search words from a CV
       requestBody:
         required: true
@@ -374,6 +378,7 @@ paths:
   /job-search-steps:
     post:
       operationId: createJobSearchStep
+      parameters: [{ $ref: '#/components/parameters/UserApiKey' }]
       summary: Judge a batch of items and choose the next allowed step
       requestBody:
         required: true
@@ -391,6 +396,13 @@ paths:
         '502': { $ref: '#/components/responses/Problem' }
         '503': { $ref: '#/components/responses/Problem' }
 components:
+  parameters:
+    UserApiKey:
+      name: X-AI-Key
+      in: header
+      required: false
+      description: The user's own API key for the chosen AI (options with requiresApiKey). Never stored or logged.
+      schema: { type: string, minLength: 8, maxLength: 300 }
   responses:
     Problem:
       description: Error (RFC 7807)
@@ -430,6 +442,8 @@ components:
             - EMPTY_CV_TEXT              # 422 (empty or image-only)
             - OPTION_NOT_ENABLED         # 400 (002)
             - TRAINING_CONSENT_REQUIRED  # 400 (002)
+            - API_KEY_REQUIRED           # 400
+            - API_KEY_INVALID            # 400 (the provider refused the user's key)
             - MANUAL_ANSWER_EMPTY        # 400 (002)
             - MANUAL_ANSWER_TOO_LONG     # 400 (002)
             - MANUAL_ANSWER_INVALID      # 422 (002)
@@ -439,6 +453,7 @@ components:
             - INVALID_JOB_SEARCH_REQUEST # 400
             - JOB_SEARCH_BOARD_DISABLED  # 400
             - RATE_LIMITED               # 429
+            - AI_ACCOUNT_LIMIT           # 429 (no credit or limit on the user's AI account)
             - AI_INVALID_OUTPUT          # 502 (after retries)
             - AI_UNAVAILABLE             # 503
         retryAfterSeconds: { type: integer }
@@ -594,6 +609,7 @@ components:
       - kind
       - recipient
       - requiresTrainingConsent
+      - requiresApiKey
       - available
       - isDefault
       properties:
@@ -618,6 +634,9 @@ components:
           type: string
         requiresTrainingConsent:
           type: boolean
+        requiresApiKey:
+          type: boolean
+          description: The user must send their own key in X-AI-Key
         available:
           type: boolean
         unavailableReason:

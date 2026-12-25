@@ -56,7 +56,7 @@ public class AvailabilityService {
         for (OptionCatalog.Meta m : catalog.enabledMeta()) {
             boolean available = reachable.getOrDefault(m.id(), false);
             result.add(new AnalysisOption(m.id(), m.name(), m.description(), m.id().kind(), m.recipient(),
-                    m.requiresTrainingConsent(), available, available ? null : UNAVAILABLE_REASON,
+                    m.requiresTrainingConsent(), m.id().needsUserKey(), available, available ? null : UNAVAILABLE_REASON,
                     m.id() == def));
         }
         return result;

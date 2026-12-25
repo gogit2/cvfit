@@ -34,6 +34,8 @@ public class GeminiAiClient implements AiClient {
     private final WebClient webClient;
     private final GeminiProperties config;
     private final Duration backoff;
+    /** The user's key; null on the shared bean. */
+    private final String apiKey;
 
     @Autowired
     public GeminiAiClient(WebClient.Builder builder, GeminiProperties config) {
@@ -41,9 +43,14 @@ public class GeminiAiClient implements AiClient {
     }
 
     GeminiAiClient(WebClient webClient, GeminiProperties config, Duration backoff) {
+        this(webClient, config, backoff, null);
+    }
+
+    private GeminiAiClient(WebClient webClient, GeminiProperties config, Duration backoff, String apiKey) {
         this.webClient = webClient;
         this.config = config;
         this.backoff = backoff;
+        this.apiKey = apiKey;
     }
 
     static WebClient buildWebClient(WebClient.Builder builder, GeminiProperties config) {
@@ -60,21 +67,25 @@ public class GeminiAiClient implements AiClient {
     }
 
     @Override
+    public AiClient withKey(String key) {
+        return new GeminiAiClient(webClient, config, backoff, key);
+    }
+
+    @Override
     public String providerId() {
         return "GEMINI";
     }
 
     @Override
     public boolean isReachable() {
-        if (config.apiKey() == null || config.apiKey().isBlank()) {
-            return false;
-        }
         try {
             webClient.get().uri("/v1beta/models/{model}", config.model())
-                    .header("x-goog-api-key", config.apiKey())
                     .retrieve().toBodilessEntity()
                     .block(Duration.ofSeconds(5));
             return true;
+        } catch (WebClientResponseException e) {
+            // Without a key the provider answers 401/403: it is up.
+            return e.getStatusCode().value() < 500;
         } catch (RuntimeException e) {
             log.info("Availability check failed: provider=gemini error={}", e.getClass().getSimpleName());
             return false;
@@ -83,9 +94,8 @@ public class GeminiAiClient implements AiClient {
 
     @Override
     public String complete(AiPrompt prompt) {
-        if (config.apiKey() == null || config.apiKey().isBlank()) {
-            log.error("AI call skipped: provider=gemini promptId={} reason=missing-api-key", prompt.promptId());
-            throw new CvfitException(ErrorCode.AI_UNAVAILABLE);
+        if (apiKey == null || apiKey.isBlank()) {
+            throw new CvfitException(ErrorCode.API_KEY_REQUIRED);
         }
         Map<String, Object> body = Map.of(
                 "systemInstruction", Map.of("parts", List.of(Map.of("text", prompt.system()))),
@@ -102,7 +112,7 @@ public class GeminiAiClient implements AiClient {
                 JsonNode response = webClient.post()
                         .uri("/v1beta/models/{model}:generateContent", config.model())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .header("x-goog-api-key", config.apiKey())
+                        .header("x-goog-api-key", apiKey)
                         .bodyValue(body)
                         .httpRequest(r -> responseTimeout(r, prompt))
                         .retrieve()
@@ -119,7 +129,7 @@ public class GeminiAiClient implements AiClient {
                 log.warn("AI call failed: provider=gemini promptId={} attempt={} status={} providerMessage={} "
                         + "durationMs={}", prompt.promptId(), attempt, status, providerError(e), elapsedMs(start));
                 if (!(status == 429 || status >= 500) || attempt == attempts) {
-                    throw new CvfitException(ErrorCode.AI_UNAVAILABLE);
+                    throw new CvfitException(errorCode(status, providerError(e)));
                 }
             } catch (CvfitException e) {
                 throw e;
@@ -133,6 +143,15 @@ public class GeminiAiClient implements AiClient {
             sleep(backoff);
         }
         throw new CvfitException(ErrorCode.AI_UNAVAILABLE);
+    }
+
+    /** Problems the user can fix on their own account get their own codes. Gemini answers 400 to a wrong key. */
+    private static ErrorCode errorCode(int status, String message) {
+        if (status == 401 || status == 403
+                || (status == 400 && message != null && message.toLowerCase().contains("api key"))) {
+            return ErrorCode.API_KEY_INVALID;
+        }
+        return status == 429 ? ErrorCode.AI_ACCOUNT_LIMIT : ErrorCode.AI_UNAVAILABLE;
     }
 
     private static String extractText(JsonNode response) {

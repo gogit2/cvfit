@@ -10,6 +10,7 @@ public record AnalysisOption(
         AnalysisOptionId.Kind kind,
         String recipient,
         boolean requiresTrainingConsent,
+        boolean requiresApiKey,
         boolean available,
         String unavailableReason,
         boolean isDefault) {

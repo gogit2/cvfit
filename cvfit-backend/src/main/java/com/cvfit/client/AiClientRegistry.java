@@ -21,6 +21,7 @@ public class AiClientRegistry {
                 .collect(Collectors.toMap(AiClient::providerId, Function.identity(), (a, b) -> a));
     }
 
+    /** Must be called on the request thread: hosted providers use the key sent with the request. */
     public AiClient forOption(AnalysisOptionId option) {
         if (option == null || option.kind() != AnalysisOptionId.Kind.SERVER) {
             throw new CvfitException(ErrorCode.OPTION_NOT_ENABLED);
@@ -29,7 +30,14 @@ public class AiClientRegistry {
         if (client == null) {
             throw new CvfitException(ErrorCode.OPTION_NOT_ENABLED);
         }
-        return client;
+        if (!option.needsUserKey()) {
+            return client;
+        }
+        try {
+            return client.withKey(UserApiKey.require());
+        } catch (CvfitException e) {
+            throw e.withOption(option.name());
+        }
     }
 
     /** Overridable in tests. */

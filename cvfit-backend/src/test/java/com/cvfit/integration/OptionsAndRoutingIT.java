@@ -1,5 +1,6 @@
 package com.cvfit.integration;
 
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static com.cvfit.integration.AnalysisControllerIT.JD;
 import static com.cvfit.integration.AnalysisControllerIT.request;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -73,6 +74,31 @@ class OptionsAndRoutingIT {
                     .andExpect(jsonPath("$[2].requiresTrainingConsent").value(true))
                     .andExpect(jsonPath("$[3].kind").value("MANUAL"))
                     .andExpect(jsonPath("$[?(@.isDefault == true)]", hasSize(1)));
+        }
+
+        @Test
+        void hostedOptionsAskForTheUsersKeyAndRejectRequestsWithoutIt() throws Exception {
+            mvc.perform(get("/api/v1/options"))
+                    .andExpect(jsonPath("$[0].requiresApiKey").value(true))
+                    .andExpect(jsonPath("$[1].requiresApiKey").value(false))
+                    .andExpect(jsonPath("$[2].requiresApiKey").value(true))
+                    .andExpect(jsonPath("$[3].requiresApiKey").value(false));
+            mvc.perform(request(FixtureFactory.cvValidPdf(), "cv.pdf", JD, "true").header("X-AI-Key", ""))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("API_KEY_REQUIRED"))
+                    .andExpect(jsonPath("$.option").value("CLAUDE"));
+            mvc.perform(request(FixtureFactory.cvValidPdf(), "cv.pdf", JD, "true").header("X-AI-Key", "bad key with spaces"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("API_KEY_INVALID"))
+                    .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("bad key"))));
+            assertThat(ai.received()).isEmpty();
+        }
+
+        @Test
+        void localOptionNeedsNoKey() throws Exception {
+            scriptHappy();
+            mvc.perform(request(FixtureFactory.cvValidPdf(), "cv.pdf", JD, "true").param("option", "LOCAL").header("X-AI-Key", ""))
+                    .andExpect(status().isOk());
         }
 
         @Test

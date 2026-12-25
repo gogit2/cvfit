@@ -32,6 +32,8 @@ public class ClaudeAiClient implements AiClient {
     private final WebClient webClient;
     private final CvfitProperties.Ai config;
     private final Duration backoff;
+    /** The user's key; null on the shared bean. */
+    private final String apiKey;
 
     @Autowired
     public ClaudeAiClient(WebClient aiWebClient, CvfitProperties properties) {
@@ -39,9 +41,19 @@ public class ClaudeAiClient implements AiClient {
     }
 
     ClaudeAiClient(WebClient aiWebClient, CvfitProperties properties, Duration backoff) {
-        this.webClient = aiWebClient;
-        this.config = properties.ai();
+        this(aiWebClient, properties.ai(), backoff, null);
+    }
+
+    private ClaudeAiClient(WebClient webClient, CvfitProperties.Ai config, Duration backoff, String apiKey) {
+        this.webClient = webClient;
+        this.config = config;
         this.backoff = backoff;
+        this.apiKey = apiKey;
+    }
+
+    @Override
+    public AiClient withKey(String key) {
+        return new ClaudeAiClient(webClient, config, backoff, key);
     }
 
     @Override
@@ -49,19 +61,18 @@ public class ClaudeAiClient implements AiClient {
         return "CLAUDE";
     }
 
-    /** GET /v1/models costs no tokens; false when no key is configured. */
+    /** GET /v1/models costs no tokens. */
     @Override
     public boolean isReachable() {
-        if (config.apiKey() == null || config.apiKey().isBlank()) {
-            return false;
-        }
         try {
             webClient.get().uri("/v1/models")
-                    .header("x-api-key", config.apiKey())
                     .header("anthropic-version", ANTHROPIC_VERSION)
                     .retrieve().toBodilessEntity()
                     .block(Duration.ofSeconds(5));
             return true;
+        } catch (WebClientResponseException e) {
+            // Without a key the provider answers 401/403: it is up.
+            return e.getStatusCode().value() < 500;
         } catch (RuntimeException e) {
             log.info("Availability check failed: provider=claude error={}", e.getClass().getSimpleName());
             return false;
@@ -70,9 +81,8 @@ public class ClaudeAiClient implements AiClient {
 
     @Override
     public String complete(AiPrompt prompt) {
-        if (config.apiKey() == null || config.apiKey().isBlank()) {
-            log.error("AI call skipped: promptId={} reason=missing-api-key", prompt.promptId());
-            throw new CvfitException(ErrorCode.AI_UNAVAILABLE);
+        if (apiKey == null || apiKey.isBlank()) {
+            throw new CvfitException(ErrorCode.API_KEY_REQUIRED);
         }
         Map<String, Object> body = requestBody(prompt);
 
@@ -83,7 +93,7 @@ public class ClaudeAiClient implements AiClient {
                 JsonNode response = webClient.post()
                         .uri("/v1/messages")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .header("x-api-key", config.apiKey())
+                        .header("x-api-key", apiKey)
                         .header("anthropic-version", ANTHROPIC_VERSION)
                         .bodyValue(body)
                         .httpRequest(r -> responseTimeout(r, prompt))
@@ -104,7 +114,7 @@ public class ClaudeAiClient implements AiClient {
                         elapsedMs(start));
                 boolean transientError = status == 429 || status >= 500;
                 if (!transientError || attempt == attempts) {
-                    throw new CvfitException(ErrorCode.AI_UNAVAILABLE);
+                    throw new CvfitException(errorCode(status, providerError(e, "message")));
                 }
             } catch (CvfitException e) {
                 throw e;
@@ -119,6 +129,15 @@ public class ClaudeAiClient implements AiClient {
             sleep(backoff);
         }
         throw new CvfitException(ErrorCode.AI_UNAVAILABLE);
+    }
+
+    /** Problems the user can fix on their own account get their own codes. */
+    private static ErrorCode errorCode(int status, String message) {
+        if (status == 401 || status == 403) {
+            return ErrorCode.API_KEY_INVALID;
+        }
+        boolean noCredit = status == 402 || (message != null && message.toLowerCase().contains("credit balance"));
+        return noCredit || status == 429 ? ErrorCode.AI_ACCOUNT_LIMIT : ErrorCode.AI_UNAVAILABLE;
     }
 
     /**

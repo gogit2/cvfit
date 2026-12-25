@@ -1,5 +1,8 @@
 package com.cvfit.controller;
 
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
+import io.swagger.v3.oas.annotations.Parameter;
+import com.cvfit.client.UserApiKey;
 import com.cvfit.dto.AnalysisResult;
 import com.cvfit.dto.IntroOptions;
 import com.cvfit.error.CvfitException;
@@ -51,6 +54,7 @@ public class AnalysisController {
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "503", description = "AI unavailable",
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+    @Parameter(name = UserApiKey.HEADER, in = ParameterIn.HEADER, description = UserApiKey.DOC)
     @PostMapping(value = "/analyses", consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
     public AnalysisResult createAnalysis(

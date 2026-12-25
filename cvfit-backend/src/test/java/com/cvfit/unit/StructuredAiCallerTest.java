@@ -29,7 +29,7 @@ class StructuredAiCallerTest {
     void setUp() {
         ai = new FakeAiClient();
         CvfitProperties props = new CvfitProperties(
-                new CvfitProperties.Ai("m", "k", "http://x", 5, 2), List.of(), List.of(),
+                new CvfitProperties.Ai("m", "http://x", 5, 2), List.of(), List.of(),
                 new CvfitProperties.Rate(10, 30, 30));
         caller = new StructuredAiCaller(Validation.buildDefaultValidatorFactory().getValidator(), props);
     }

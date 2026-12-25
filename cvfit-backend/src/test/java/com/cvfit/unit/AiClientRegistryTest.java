@@ -13,6 +13,10 @@ import org.junit.jupiter.api.Test;
 
 class AiClientRegistryTest {
 
+    @org.junit.jupiter.api.extension.RegisterExtension
+    final com.cvfit.support.UserKey userKey = new com.cvfit.support.UserKey();
+
+
     @Test
     void routesOptionsToProviders() {
         FakeAiClient claude = new FakeAiClient().withProviderId("CLAUDE");

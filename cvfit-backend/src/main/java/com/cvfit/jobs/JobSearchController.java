@@ -1,5 +1,8 @@
 package com.cvfit.jobs;
 
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
+import io.swagger.v3.oas.annotations.Parameter;
+import com.cvfit.client.UserApiKey;
 import com.cvfit.dto.jobs.JobStepRequest;
 import com.cvfit.dto.jobs.JobStepResult;
 import com.cvfit.dto.jobs.SearchPlan;
@@ -76,6 +79,7 @@ public class JobSearchController {
             mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "503", description = "AI unavailable", content = @Content(
             mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+    @Parameter(name = UserApiKey.HEADER, in = ParameterIn.HEADER, description = UserApiKey.DOC)
     @PostMapping(value = "/job-search-plans", consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
     public SearchPlan createPlan(
@@ -103,6 +107,7 @@ public class JobSearchController {
             mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "503", description = "AI unavailable", content = @Content(
             mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+    @Parameter(name = UserApiKey.HEADER, in = ParameterIn.HEADER, description = UserApiKey.DOC)
     @PostMapping(value = "/job-search-steps", consumes = MediaType.APPLICATION_JSON_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
     public JobStepResult createStep(@Valid @RequestBody JobStepRequest request) {

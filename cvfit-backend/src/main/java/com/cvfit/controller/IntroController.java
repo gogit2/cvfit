@@ -1,5 +1,8 @@
 package com.cvfit.controller;
 
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
+import io.swagger.v3.oas.annotations.Parameter;
+import com.cvfit.client.UserApiKey;
 import com.cvfit.dto.IntroParagraph;
 import com.cvfit.dto.IntroRequest;
 import com.cvfit.service.IntroService;
@@ -38,6 +41,7 @@ public class IntroController {
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "503", description = "AI unavailable",
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+    @Parameter(name = UserApiKey.HEADER, in = ParameterIn.HEADER, description = UserApiKey.DOC)
     @PostMapping(value = "/intros", consumes = MediaType.APPLICATION_JSON_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
     public IntroParagraph createIntro(@Valid @RequestBody IntroRequest request) {

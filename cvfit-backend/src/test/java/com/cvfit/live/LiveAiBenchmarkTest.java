@@ -32,11 +32,13 @@ import org.springframework.boot.test.context.SpringBootTest;
 @Tag("live-ai")
 @EnabledIfEnvironmentVariable(named = "ANTHROPIC_API_KEY", matches = ".+")
 @SpringBootTest(properties = {"cvfit.rate.analyses-per-hour=100000", "cvfit.rate.intros-per-hour=100000",
-        // Live runs use the real keys/options from the environment, not the deterministic test defaults
-        "cvfit.ai.api-key=${ANTHROPIC_API_KEY:}", "cvfit.gemini.api-key=${GEMINI_API_KEY:}",
+        // Live runs use the real options from the environment, not the deterministic test defaults
         "cvfit.options.default-option=${CVFIT_OPTIONS_DEFAULT:claude}"})
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class LiveAiBenchmarkTest {
+
+    @org.junit.jupiter.api.extension.RegisterExtension
+    final com.cvfit.support.UserKey userKey = new com.cvfit.support.UserKey(System.getenv("ANTHROPIC_API_KEY"));
 
     static final int PERF_RUNS = Integer.getInteger("cvfit.bench.runs", 20);
     static final int STABILITY_REPEATS = 5;

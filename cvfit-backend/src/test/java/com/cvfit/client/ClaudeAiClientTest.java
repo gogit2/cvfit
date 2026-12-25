@@ -20,6 +20,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.web.reactive.function.client.WebClient;
 
@@ -35,7 +36,7 @@ class ClaudeAiClientTest {
     final LogCapture logs = new LogCapture();
 
     private MockWebServer server;
-    private ClaudeAiClient client;
+    private AiClient client;
     private final AiPrompt prompt = new AiPrompt("extract-v1", "system " + PROMPT_TEXT, "user " + PROMPT_TEXT, 0, 500);
 
     @BeforeEach
@@ -43,10 +44,10 @@ class ClaudeAiClientTest {
         server = new MockWebServer();
         server.start();
         CvfitProperties props = new CvfitProperties(
-                new CvfitProperties.Ai("claude-test", KEY, server.url("/").toString(), 1, 2),
+                new CvfitProperties.Ai("claude-test", server.url("/").toString(), 1, 2),
                 List.of(), List.of(), new CvfitProperties.Rate(10, 30, 30));
         WebClient webClient = new WebClientConfig().aiWebClient(WebClient.builder(), props);
-        client = new ClaudeAiClient(webClient, props, Duration.ofMillis(10));
+        client = new ClaudeAiClient(webClient, props, Duration.ofMillis(10)).withKey(KEY);
     }
 
     @AfterEach
@@ -74,10 +75,10 @@ class ClaudeAiClientTest {
     @Test
     void blankEffortIsNotSent() throws InterruptedException {
         CvfitProperties props = new CvfitProperties(
-                new CvfitProperties.Ai("m", KEY, server.url("/").toString(), 1, 2, ""),
+                new CvfitProperties.Ai("m", server.url("/").toString(), 1, 2, ""),
                 List.of(), List.of(), new CvfitProperties.Rate(10, 30, 30));
-        ClaudeAiClient noEffort = new ClaudeAiClient(
-                new WebClientConfig().aiWebClient(WebClient.builder(), props), props, Duration.ZERO);
+        AiClient noEffort = new ClaudeAiClient(
+                new WebClientConfig().aiWebClient(WebClient.builder(), props), props, Duration.ZERO).withKey(KEY);
         server.enqueue(new MockResponse().setHeader("Content-Type", "application/json").setBody(OK_BODY));
         noEffort.complete(prompt);
         assertThat(server.takeRequest(1, TimeUnit.SECONDS).getBody().readUtf8()).doesNotContain("output_config");
@@ -114,9 +115,22 @@ class ClaudeAiClientTest {
     @Test
     void twoFailuresGiveAiUnavailable() {
         server.enqueue(new MockResponse().setResponseCode(503).setBody("err " + PROMPT_TEXT));
-        server.enqueue(new MockResponse().setResponseCode(429));
+        server.enqueue(new MockResponse().setResponseCode(500));
         assertThatThrownBy(() -> client.complete(prompt))
                 .extracting(e -> ((CvfitException) e).code()).isEqualTo(ErrorCode.AI_UNAVAILABLE);
+        logs.assertNotContains(KEY, PROMPT_TEXT);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"401,x,API_KEY_INVALID", "403,x,API_KEY_INVALID", "402,x,AI_ACCOUNT_LIMIT", "429,x,AI_ACCOUNT_LIMIT",
+            "400,Your credit balance is too low,AI_ACCOUNT_LIMIT", "400,x,AI_UNAVAILABLE"})
+    void accountProblemsHaveTheirOwnCodes(int status, String message, ErrorCode expected) {
+        MockResponse response = new MockResponse().setResponseCode(status).setHeader("Content-Type", "application/json")
+                .setBody("{\"error\":{\"type\":\"t\",\"message\":\"" + message + "\"}}");
+        server.enqueue(response);
+        server.enqueue(response);
+        assertThatThrownBy(() -> client.complete(prompt))
+                .extracting(e -> ((CvfitException) e).code()).isEqualTo(expected);
         logs.assertNotContains(KEY, PROMPT_TEXT);
     }
 
@@ -126,7 +140,7 @@ class ClaudeAiClientTest {
                 .setBody("{\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\","
                         + "\"message\":\"Your credit balance is too low to access the Anthropic API.\"}}"));
         assertThatThrownBy(() -> client.complete(prompt))
-                .extracting(e -> ((CvfitException) e).code()).isEqualTo(ErrorCode.AI_UNAVAILABLE);
+                .extracting(e -> ((CvfitException) e).code()).isEqualTo(ErrorCode.AI_ACCOUNT_LIMIT);
         assertThat(String.join("\n", logs.lines()))
                 .contains("status=400", "errorType=invalid_request_error", "credit balance is too low");
         logs.assertNotContains(KEY, PROMPT_TEXT);
@@ -139,8 +153,10 @@ class ClaudeAiClientTest {
         RecordedRequest req = server.takeRequest(1, TimeUnit.SECONDS);
         assertThat(req.getMethod()).isEqualTo("GET");
         assertThat(req.getPath()).isEqualTo("/v1/models");
-        assertThat(req.getHeader("x-api-key")).isEqualTo(KEY);
-        server.enqueue(new MockResponse().setResponseCode(401));
+        assertThat(req.getHeader("x-api-key")).isNull();
+        server.enqueue(new MockResponse().setResponseCode(401)); // no key sent, but the service is up
+        assertThat(client.isReachable()).isTrue();
+        server.enqueue(new MockResponse().setResponseCode(503));
         assertThat(client.isReachable()).isFalse();
         logs.assertNotContains(KEY);
     }
@@ -174,11 +190,11 @@ class ClaudeAiClientTest {
     @Test
     void missingApiKeyFailsWithoutCalling() {
         CvfitProperties props = new CvfitProperties(
-                new CvfitProperties.Ai("m", "", server.url("/").toString(), 1, 2),
+                new CvfitProperties.Ai("m", server.url("/").toString(), 1, 2),
                 List.of(), List.of(), new CvfitProperties.Rate(10, 30, 30));
-        ClaudeAiClient noKey = new ClaudeAiClient(WebClient.create(), props, Duration.ZERO);
+        AiClient noKey = new ClaudeAiClient(WebClient.create(), props, Duration.ZERO);
         assertThatThrownBy(() -> noKey.complete(prompt))
-                .extracting(e -> ((CvfitException) e).code()).isEqualTo(ErrorCode.AI_UNAVAILABLE);
+                .extracting(e -> ((CvfitException) e).code()).isEqualTo(ErrorCode.API_KEY_REQUIRED);
         assertThat(server.getRequestCount()).isZero();
     }
 }

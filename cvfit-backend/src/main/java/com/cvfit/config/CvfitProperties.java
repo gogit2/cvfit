@@ -14,7 +14,6 @@ public record CvfitProperties(
 
     public record Ai(
             @DefaultValue("claude-sonnet-5-5") String model,
-            String apiKey,
             @DefaultValue("https://api.anthropic.com") String baseUrl,
             @DefaultValue("25") int timeoutSeconds,
             @DefaultValue("2") int maxRetries,
@@ -25,15 +24,8 @@ public record CvfitProperties(
         }
 
         /** Shape without effort (tests); uses the default effort. */
-        public Ai(String model, String apiKey, String baseUrl, int timeoutSeconds, int maxRetries) {
-            this(model, apiKey, baseUrl, timeoutSeconds, maxRetries, "low");
-        }
-
-        @Override
-        public String toString() {
-            // Never expose the API key via toString/logging.
-            return "Ai[model=" + model + ", baseUrl=" + baseUrl + ", timeoutSeconds=" + timeoutSeconds
-                    + ", maxRetries=" + maxRetries + ", effort=" + effort + "]";
+        public Ai(String model, String baseUrl, int timeoutSeconds, int maxRetries) {
+            this(model, baseUrl, timeoutSeconds, maxRetries, "low");
         }
     }
 
