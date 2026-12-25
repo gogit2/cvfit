@@ -5,6 +5,7 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 
+import { ApiKeyStore } from '../../../core/api-key.store';
 import { AnalysisStore } from '../../../core/analysis.store';
 import { AnalysisOption, AnalysisOptionId } from '../../../core/api.models';
 import { STEP_TITLES, WizardStep, WizardStore, fixActionLabel } from '../../../core/wizard.store';
@@ -55,6 +56,7 @@ export function trainingConsentLabelFor(option: AnalysisOption): string {
 export class OptionStepComponent {
   protected readonly store = inject(AnalysisStore);
   protected readonly wizard = inject(WizardStore);
+  private readonly keys = inject(ApiKeyStore);
   protected readonly title = STEP_TITLES[WizardStep.OPTION];
   protected readonly contactNote = CONTACT_DETAILS_NOTE;
 
@@ -78,6 +80,10 @@ export class OptionStepComponent {
     return this.isManual() ? 'Create prompt' : 'Analyze';
   });
   readonly canSubmit = this.wizard.canSubmit;
+  readonly needsKey = computed(() => {
+    const o = this.selectedOption();
+    return !!o && !this.keys.ready(o);
+  });
   readonly inputsValid = computed(() => {
     const v = this.wizard.validity();
     return v[WizardStep.UPLOAD] && v[WizardStep.JOB];

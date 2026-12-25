@@ -1,3 +1,4 @@
+import { ApiKeyStore } from './api-key.store';
 import { TestBed } from '@angular/core/testing';
 import { Subject, of } from 'rxjs';
 
@@ -85,6 +86,16 @@ describe('WizardStore', () => {
     expect(wizard.canProceed()).toBe(false);
     store.setJobDescription('a'.repeat(100));
     expect(wizard.canProceed()).toBe(true);
+  });
+
+  it('requires the user key on the option step', () => {
+    toOptionStep();
+    TestBed.inject(ApiService).getOptions = () => of(makeOptions().map((o) => ({ ...o, requiresApiKey: o.id === 'CLAUDE' })));
+    store.loadOptions();
+    store.setConsent(true);
+    expect(wizard.canSubmit()).toBe(false);
+    TestBed.inject(ApiKeyStore).set('CLAUDE', 'sk-ant-test-123');
+    expect(wizard.canSubmit()).toBe(true);
   });
 
   it('requires consent (and training consent when needed) on the option step', () => {
@@ -225,6 +236,8 @@ describe('WizardStore', () => {
       ['AI_UNAVAILABLE', WizardStep.OPTION],
       ['AI_INVALID_OUTPUT', WizardStep.OPTION],
       ['RATE_LIMITED', WizardStep.OPTION],
+      ['API_KEY_INVALID', WizardStep.OPTION],
+      ['AI_ACCOUNT_LIMIT', WizardStep.OPTION],
       ['MANUAL_ANSWER_EMPTY', WizardStep.RUN_WITH_AI],
       ['MANUAL_ANSWER_TOO_LONG', WizardStep.RUN_WITH_AI],
       ['MANUAL_ANSWER_INVALID', WizardStep.RUN_WITH_AI],
@@ -237,6 +250,7 @@ describe('WizardStore', () => {
     }
     expect(fixActionLabel(WizardStep.OPTION)).toBe('Choose another option');
     expect(fixActionLabel(WizardStep.JOB)).toBe('Fix this');
+    expect(fixActionLabel(WizardStep.OPTION, 'API_KEY_INVALID')).toBe('Change the key');
     expect(fixActionLabel(null)).toBeNull();
   });
 

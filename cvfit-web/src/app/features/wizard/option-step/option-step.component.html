@@ -87,6 +87,8 @@
             } @else {
               Choose a CV file, paste a valid job description and tick the consent box to continue.
             }
+          } @else if (needsKey()) {
+            Enter your {{ selectedOption()?.name }} API key to continue.
           } @else if (needsTrainingConsent()) {
             Tick both consent boxes to continue.
           } @else {

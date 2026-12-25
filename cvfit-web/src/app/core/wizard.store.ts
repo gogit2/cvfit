@@ -1,5 +1,6 @@
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 
+import { ApiKeyStore } from './api-key.store';
 import { AnalysisStore } from './analysis.store';
 import { ApiError } from './api.models';
 import { isValidCvFile, isValidJobDescription } from './input-validation';
@@ -26,13 +27,16 @@ export const STEP_TITLES: Record<WizardStep, string> = {
 
 const FILE_ERRORS = ['CV_FILE_MISSING', 'FILE_TOO_LARGE', 'UNSUPPORTED_FORMAT', 'UNREADABLE_FILE', 'EMPTY_CV_TEXT'];
 const JOB_ERRORS = ['JOB_DESCRIPTION_EMPTY', 'JOB_DESCRIPTION_TOO_SHORT', 'JOB_DESCRIPTION_TOO_LONG'];
+const KEY_ERRORS = ['API_KEY_REQUIRED', 'API_KEY_INVALID'];
 const OPTION_ERRORS = [
   'CONSENT_REQUIRED',
   'TRAINING_CONSENT_REQUIRED',
   'OPTION_NOT_ENABLED',
   'AI_UNAVAILABLE',
   'AI_INVALID_OUTPUT',
+  'AI_ACCOUNT_LIMIT',
   'RATE_LIMITED',
+  ...KEY_ERRORS,
 ];
 
 /** Error → step that fixes it (research R4); null when no step can fix it (e.g. network errors). */
@@ -46,8 +50,9 @@ export function stepForError(code: ApiError['code'] | string | null | undefined)
 }
 
 /** Label of the "Fix this" action for an error (option errors read "Choose another option"). */
-export function fixActionLabel(step: WizardStep | null): string | null {
+export function fixActionLabel(step: WizardStep | null, code?: string): string | null {
   if (!step) return null;
+  if (code && KEY_ERRORS.includes(code)) return 'Change the key';
   return step === WizardStep.OPTION ? 'Choose another option' : 'Fix this';
 }
 
@@ -59,6 +64,7 @@ export function fixActionLabel(step: WizardStep | null): string | null {
 @Injectable({ providedIn: 'root' })
 export class WizardStore {
   private readonly store = inject(AnalysisStore);
+  private readonly keys = inject(ApiKeyStore);
 
   private readonly _current = signal<WizardStep>(WizardStep.HERO);
   /** Steps the user has moved past with a valid state. */
@@ -87,6 +93,7 @@ export class WizardStore {
     const option = this.store.selectedOption();
     return (
       !!option?.available &&
+      this.keys.ready(option) &&
       this.store.consent() &&
       (!option.requiresTrainingConsent || this.store.trainingConsent())
     );

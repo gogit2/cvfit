@@ -57,7 +57,7 @@ export class ResultsStepComponent {
   readonly hasResult = computed(() => this.store.status() === 'success' && !!this.store.result());
   readonly error = computed(() => (this.store.status() === 'error' ? this.store.error() : null));
   readonly fixStep = computed(() => this.wizard.stepForError(this.error()?.code));
-  readonly fixLabel = computed(() => fixActionLabel(this.fixStep()));
+  readonly fixLabel = computed(() => fixActionLabel(this.fixStep(), this.error()?.code));
 
   constructor() {
     // When results arrive, move focus to the step heading so screen readers start there.
