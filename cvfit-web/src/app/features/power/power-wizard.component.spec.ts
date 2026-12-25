@@ -1,3 +1,4 @@
+import { ApiKeyStore } from '../../core/api-key.store';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Subject, of, throwError } from 'rxjs';
@@ -88,6 +89,22 @@ describe('PowerWizardComponent', () => {
     await fixture.whenStable();
     expect(q('power-kept')!.textContent).toContain('4 / 4');
     expect(q('power-download')!.textContent).toContain('cv-powered.tex');
+  });
+
+  it('cannot run without the user key', async () => {
+    TestBed.inject(ApiService).getOptions = () => of(makeOptions().map((o) => ({ ...o, requiresApiKey: o.id === 'CLAUDE' })));
+    store.loadOptions();
+    store.setTexFile(texFile);
+    store.setJobDescription(validJobDescription(150));
+    store.setConsent(true);
+    await fixture.whenStable();
+    await click('power-next');
+    await click('power-next');
+    const run = q('power-run') as HTMLButtonElement;
+    expect(run.disabled).toBe(true);
+    TestBed.inject(ApiKeyStore).set('CLAUDE', 'sk-ant-test-123');
+    await fixture.whenStable();
+    expect(run.disabled).toBe(false);
   });
 
   it('maps errors to the step that fixes them', () => {

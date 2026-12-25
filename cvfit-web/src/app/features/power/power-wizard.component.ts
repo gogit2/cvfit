@@ -17,6 +17,7 @@ import {
   jdErrorText,
   validateTexFile,
 } from '../../core/input-validation';
+import { ApiKeyStore } from '../../core/api-key.store';
 import { JobHandoffService } from '../../core/job-handoff.service';
 import { PowerStore } from '../../core/power/power.store';
 import { StepperComponent, StepperItem } from '../../shared/stepper/stepper.component';
@@ -52,6 +53,7 @@ export { POWER_PRIVACY_NOTE, POWER_STEP_TITLES, PowerStep, powerStepForError } f
 })
 export class PowerWizardComponent {
   protected readonly store = inject(PowerStore);
+  private readonly keys = inject(ApiKeyStore);
   protected readonly Step = PowerStep;
   protected readonly titles = POWER_STEP_TITLES;
   protected readonly privacyNote = POWER_PRIVACY_NOTE;
@@ -76,7 +78,7 @@ export class PowerWizardComponent {
       [PowerStep.UPLOAD]: isValidTexFile(this.store.texFile()),
       [PowerStep.JOB]: isValidJobDescription(this.store.jobDescription()),
       [PowerStep.OPTION]:
-        !!option?.available && this.store.consent() && (!option.requiresTrainingConsent || this.store.trainingConsent()),
+        !!option?.available && this.keys.ready(option) && this.store.consent() && (!option.requiresTrainingConsent || this.store.trainingConsent()),
       [PowerStep.MANUAL]: true,
       [PowerStep.REVIEW]: true,
     };

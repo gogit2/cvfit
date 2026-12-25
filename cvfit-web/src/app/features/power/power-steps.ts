@@ -30,7 +30,7 @@ export function powerStepForError(code: ErrorCode | string | null | undefined): 
   if (UPLOAD_ERRORS.includes(code)) return PowerStep.UPLOAD;
   if (JOB_ERRORS.includes(code)) return PowerStep.JOB;
   if (code.startsWith('MANUAL_ANSWER_')) return PowerStep.MANUAL;
-  if (['CONSENT_REQUIRED', 'TRAINING_CONSENT_REQUIRED', 'OPTION_NOT_ENABLED', 'AI_UNAVAILABLE', 'AI_INVALID_OUTPUT', 'RATE_LIMITED'].includes(code)) {
+  if (['CONSENT_REQUIRED', 'TRAINING_CONSENT_REQUIRED', 'OPTION_NOT_ENABLED', 'AI_UNAVAILABLE', 'AI_INVALID_OUTPUT', 'RATE_LIMITED', 'API_KEY_REQUIRED', 'API_KEY_INVALID', 'AI_ACCOUNT_LIMIT'].includes(code)) {
     return PowerStep.OPTION;
   }
   return null;
