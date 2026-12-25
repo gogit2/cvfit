@@ -232,6 +232,9 @@ in.
   assisted mode (the user does, and CVFit only collects and judges visible items). The mode MUST be
   shown before Start. In assisted mode no page action is performed for the user.
 
+- **FR-033**: Users MUST be able to choose how new the jobs must be. Jobs known to be older are left out;
+  jobs that show no date are kept and marked.
+
 ### Key Entities
 
 - **Search plan**: job titles, skills, search words and location, made from the CV and edited by the

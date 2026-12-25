@@ -115,7 +115,8 @@ own AI and paste the answer) → review changes → download `<name>-powered.tex
 ## Find jobs
 
 1. Upload your CV and agree to how it is used.
-2. Edit the suggested search words and add a place.
+2. Edit the suggested search words, add a place, and choose how new the jobs must be (last 24 hours to
+   last month, or any time). Jobs that show no date are kept and marked.
 3. Choose the boards, a time limit for each (1 to 30 minutes), and a private window or your own account.
 4. Each board opens in its own window. Jobs appear in CVFit as they are found; you can stop any time.
 
