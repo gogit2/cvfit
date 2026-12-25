@@ -58,10 +58,19 @@ cvfit:
     intros-per-hour: ${CVFIT_RATE_INTROS_PER_HOUR:30}
     manual-per-hour: ${CVFIT_RATE_MANUAL_PER_HOUR:30}
     power-per-hour: ${CVFIT_RATE_POWER_PER_HOUR:10}
+    job-plans-per-hour: ${CVFIT_RATE_JOB_PLANS_PER_HOUR:10}
+    job-steps-per-hour: ${CVFIT_RATE_JOB_STEPS_PER_HOUR:300}
   power:
     # Power my CV (spec 004): timeout of the rewrite AI call (Claude/Gemini) and max editable segments
     ai-timeout-seconds: ${CVFIT_POWER_AI_TIMEOUT_SECONDS:90}
     max-segments: ${CVFIT_POWER_MAX_SEGMENTS:150}
+  jobs:
+    # Job search (spec 005): Claude model for the many small calls, AI timeout, offered boards, and the
+    # boards where the agent may search and scroll by itself (the others run in assisted mode)
+    model: ${CVFIT_JOBS_AI_MODEL:claude-haiku-5-5}
+    ai-timeout-seconds: ${CVFIT_JOBS_AI_TIMEOUT_SECONDS:30}
+    boards: ${CVFIT_JOBS_BOARDS:wuzzuf,indeed,naukrigulf,linkedin,facebook}
+    auto-boards: ${CVFIT_JOBS_AUTO_BOARDS:wuzzuf,indeed,naukrigulf}
 
 management:
   endpoints:

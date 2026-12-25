@@ -41,15 +41,17 @@ public record CvfitProperties(
             @DefaultValue("10") int analysesPerHour,
             @DefaultValue("30") int introsPerHour,
             @DefaultValue("30") int manualPerHour,
-            @DefaultValue("10") int powerPerHour) {
+            @DefaultValue("10") int powerPerHour,
+            @DefaultValue("10") int jobPlansPerHour,
+            @DefaultValue("300") int jobStepsPerHour) {
 
         @org.springframework.boot.context.properties.bind.ConstructorBinding
         public Rate {
         }
 
-        /** Pre-004 shape (tests); Power my CV uses the default of 10 per hour. */
+        /** Pre-004 shape (tests); newer limits use their defaults. */
         public Rate(int analysesPerHour, int introsPerHour, int manualPerHour) {
-            this(analysesPerHour, introsPerHour, manualPerHour, 10);
+            this(analysesPerHour, introsPerHour, manualPerHour, 10, 10, 300);
         }
     }
 }

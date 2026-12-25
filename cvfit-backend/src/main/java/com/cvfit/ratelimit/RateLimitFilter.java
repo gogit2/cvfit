@@ -33,6 +33,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
     static final String ANALYSES = "/api/v1/analyses";
     static final String INTROS = "/api/v1/intros";
     static final String POWER = "/api/v1/power-cvs";
+    static final String JOB_PLANS = "/api/v1/job-search-plans";
+    static final String JOB_STEPS = "/api/v1/job-search-steps";
     static final java.util.Set<String> MANUAL = java.util.Set.of("/api/v1/manual-prompts", "/api/v1/manual-analyses",
             "/api/v1/manual-prompts/intro", "/api/v1/manual-intros",
             "/api/v1/power-manual-prompts", "/api/v1/power-manual-results");
@@ -51,7 +53,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getRequestURI();
         return !"POST".equals(request.getMethod())
-                || !(ANALYSES.equals(path) || INTROS.equals(path) || POWER.equals(path) || MANUAL.contains(path));
+                || !(ANALYSES.equals(path) || INTROS.equals(path) || POWER.equals(path) || MANUAL.contains(path)
+                || JOB_PLANS.equals(path) || JOB_STEPS.equals(path));
     }
 
     @Override
@@ -66,6 +69,12 @@ public class RateLimitFilter extends OncePerRequestFilter {
         } else if (POWER.equals(path)) {
             perHour = properties.rate().powerPerHour();
             bucketKey = "power";
+        } else if (JOB_PLANS.equals(path)) {
+            perHour = properties.rate().jobPlansPerHour();
+            bucketKey = "job-plans";
+        } else if (JOB_STEPS.equals(path)) {
+            perHour = properties.rate().jobStepsPerHour();
+            bucketKey = "job-steps";
         } else {
             perHour = ANALYSES.equals(path) ? properties.rate().analysesPerHour() : properties.rate().introsPerHour();
             bucketKey = path;
