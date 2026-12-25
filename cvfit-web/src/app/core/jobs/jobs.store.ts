@@ -5,6 +5,7 @@ import { AnalysisOption, AnalysisOptionId, ApiError } from '../api.models';
 import { ApiService } from '../api.service';
 import { withOptionName } from '../error-messages';
 import { ExtensionBridge } from './extension-bridge.service';
+import { DATE_RANGES, isTooOld } from './job-age';
 import { JobsApiService } from './jobs-api.service';
 import {
   AgentStep,
@@ -51,6 +52,7 @@ const ERROR_TEXT: Record<string, string> = {
   PAGE_UNREADABLE: "CVFit couldn't read this board's page.",
   BAD_REQUEST: "The extension refused this step, so CVFit stopped this board.",
 };
+const ONLY_OLDER = 'Every job here was older than you asked for. Try a longer time range.';
 const NOTHING_FOUND = 'No jobs could be read here. The board may need a login, have no results, or have changed its pages.';
 
 /**
@@ -75,6 +77,7 @@ export class JobsStore {
   private readonly _plan = signal<SearchPlan | null>(null);
   private readonly _terms = signal<string[]>([]);
   private readonly _location = signal('');
+  private readonly _days = signal(0);
   private readonly _choices = signal<BoardChoice[]>([]);
   private readonly _extension = signal<'unknown' | 'missing' | 'no-private' | 'ready'>('unknown');
   private readonly _allowed = signal<Board[]>([]);
@@ -93,6 +96,8 @@ export class JobsStore {
   readonly plan = this._plan.asReadonly();
   readonly terms = this._terms.asReadonly();
   readonly location = this._location.asReadonly();
+  /** Only jobs posted in the last N days; 0 is any time. */
+  readonly days = this._days.asReadonly();
   readonly choices = this._choices.asReadonly();
   readonly extension = this._extension.asReadonly();
   readonly sessions = this._sessions.asReadonly();
@@ -191,6 +196,10 @@ export class JobsStore {
     this._location.set(value.slice(0, 100));
   }
 
+  setDays(value: number): void {
+    if (DATE_RANGES.some((r) => r.days === value)) this._days.set(value);
+  }
+
   addTerm(raw: string): void {
     const term = raw.replace(/\s+/g, ' ').trim().slice(0, 80);
     const known = this._terms().some((t) => t.toLowerCase() === term.toLowerCase());
@@ -265,6 +274,7 @@ export class JobsStore {
           message: 'Opening the window…',
           deadline: null,
           count: 0,
+          older: 0,
         } satisfies JobSession as JobSession,
       })),
     );
@@ -306,6 +316,7 @@ export class JobsStore {
     this._plan.set(null);
     this._terms.set([]);
     this._location.set('');
+    this._days.set(0);
     this._choices.set([]);
     this._sessions.set([]);
     this._entries.set([]);
@@ -315,6 +326,7 @@ export class JobsStore {
     const { id, board, itemType, automatic } = session;
     const terms = [...this._terms()];
     const location = this._location().trim();
+    const days = this._days();
     const option = this.selectedOption()!;
     const training = this._trainingConsent();
     const used = [0];
@@ -347,7 +359,7 @@ export class JobsStore {
       );
 
     let reply = await this.bridge.send({
-      type: 'OPEN', sessionId: id, board, itemType, mode: choice.mode, minutes: choice.minutes, automatic, terms, location,
+      type: 'OPEN', sessionId: id, board, itemType, mode: choice.mode, minutes: choice.minutes, automatic, terms, location, days,
     });
     if (!active()) {
       void this.bridge.send({ type: 'STOP', sessionId: id });
@@ -377,9 +389,9 @@ export class JobsStore {
         continue;
       }
       if (reply.type !== 'ITEMS') return this.fail(id, null);
-      const { items, atEnd, hasNextPage } = reply;
+      const { atEnd, hasNextPage } = reply;
       // Shown at once; judged right after. Jobs already found stay even if this board stops now.
-      this.addItems(id, board, items);
+      const items = this.addItems(id, board, reply.items, days);
       if (!active()) return;
       if (!automatic && items.length === 0) {
         await this.delay(ASSISTED_READ_MS);
@@ -429,7 +441,7 @@ export class JobsStore {
   }
 
   private finish(id: string, message: string): void {
-    this.patch(id, (s) => (s.status === 'DONE' ? {} : { status: 'DONE', message: s.count ? message : `${message} ${NOTHING_FOUND}` }));
+    this.patch(id, (s) => (s.status === 'DONE' ? {} : { status: 'DONE', message: s.count ? message : `${message} ${s.older ? ONLY_OLDER : NOTHING_FOUND}` }));
   }
 
   private fail(id: string, reply: ExtensionReply | null): void {
@@ -438,9 +450,19 @@ export class JobsStore {
     this.patch(id, () => ({ status: 'FAILED', message: text ?? 'The extension stopped answering. Reload CVFit and try again.' }));
   }
 
-  private addItems(id: string, board: JobEntry['board'], items: readonly FoundItem[]): void {
-    const valid = items.filter((i) => i.url.startsWith('https://'));
-    if (valid.length === 0) return;
+  /** Adds new jobs and returns the ones inside the date range; only those are judged. */
+  private addItems(id: string, board: JobEntry['board'], items: readonly FoundItem[], days: number): FoundItem[] {
+    const web = items.filter((i) => i.url.startsWith('https://'));
+    const valid = web.filter((i) => !isTooOld(i.date, days));
+    const old = new Set(web.filter((i) => !valid.includes(i)).map((i) => i.id));
+    if (old.size) {
+      // A job's own page can show a date its search result didn't have.
+      const before = this._entries().length;
+      this._entries.update((list) => list.filter((e) => e.board !== board || !old.has(e.id)));
+      const removed = before - this._entries().length;
+      this.patch(id, (s) => ({ older: s.older + old.size, count: s.count - removed }));
+    }
+    if (valid.length === 0) return valid;
     this._entries.update((list) => {
       const out = [...list];
       for (const item of valid) {
@@ -459,6 +481,7 @@ export class JobsStore {
       this.patch(id, (s) => ({ count: s.count + (out.length - list.length) }));
       return out;
     });
+    return valid;
   }
 
   private judge(board: JobEntry['board'], judgements: readonly Judgement[]): void {

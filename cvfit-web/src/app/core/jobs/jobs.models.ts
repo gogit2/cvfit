@@ -122,6 +122,8 @@ export interface JobSession {
   message: string;
   deadline: number | null;
   count: number;
+  /** Jobs left out because they are older than the chosen range. */
+  older: number;
 }
 
 export type ExtensionRequest =
@@ -138,6 +140,7 @@ export type ExtensionRequest =
       automatic: boolean;
       terms: string[];
       location: string;
+      days: number;
     }
   | { type: 'COLLECT' | 'STOP'; sessionId: string }
   | { type: 'STEP'; sessionId: string; step: AgentStep }

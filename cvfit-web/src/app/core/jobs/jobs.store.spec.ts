@@ -71,6 +71,34 @@ describe('JobsStore', () => {
     expect(store.consent()).toBe(false);
   });
 
+  it('leaves out older jobs before the AI sees them, and keeps jobs without a date', async () => {
+    const dated = (id: string, date: string | null) => foundItem(id, { date });
+    script.WUZZUF = [
+      { type: 'ITEMS', items: [dated('new', '2 days ago'), dated('old', '2 weeks ago'), dated('none', null)], atEnd: false, hasNextPage: true },
+      // The job's own page shows that it is old after all.
+      { type: 'ITEMS', items: [dated('none', '2020-01-01')], atEnd: false, hasNextPage: true },
+    ];
+    store.setDays(7);
+    store.setDays(5); // not offered
+    store.updateChoice('WUZZUF', { selected: true });
+    store.start();
+    await settle();
+    expect(sent.find((r) => r.type === 'OPEN')).toMatchObject({ days: 7 });
+    expect(step.mock.calls[0][0].items.map((i: { id: string }) => i.id)).toEqual(['new', 'none']);
+    expect(store.entries().map((e) => e.id)).toEqual(['new']);
+    expect(session('WUZZUF')).toMatchObject({ count: 1, older: 2 });
+  });
+
+  it('says when a board had only older jobs', async () => {
+    script.WUZZUF = [{ type: 'ITEMS', items: [foundItem('old', { date: '30+ days ago' })], atEnd: true, hasNextPage: false }];
+    store.setDays(30);
+    store.updateChoice('WUZZUF', { selected: true });
+    store.start();
+    await settle();
+    expect(store.entries()).toEqual([]);
+    expect(session('WUZZUF').message).toContain('older than you asked for');
+  });
+
   it('starts with private windows, 5 minutes, and no account consent', () => {
     expect(store.choices().every((c) => c.mode === 'INCOGNITO' && c.minutes === 5 && !c.accountConsent && !c.selected)).toBe(true);
     expect(store.terms()).toEqual(PLAN.searchTerms);
