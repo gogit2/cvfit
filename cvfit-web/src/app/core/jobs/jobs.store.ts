@@ -5,6 +5,7 @@ import { AnalysisOption, AnalysisOptionId, ApiError } from '../api.models';
 import { ApiService } from '../api.service';
 import { withOptionName } from '../error-messages';
 import { ExtensionBridge } from './extension-bridge.service';
+import { ApiKeyStore } from '../api-key.store';
 import { DATE_RANGES, isTooOld } from './job-age';
 import { JobsApiService } from './jobs-api.service';
 import { MAX_PAGES, MAX_STEPS, nextStep } from './next-step';
@@ -63,6 +64,7 @@ const NOTHING_FOUND = 'No jobs could be read here. The board may need a login, h
 @Injectable({ providedIn: 'root' })
 export class JobsStore {
   private readonly api = inject(JobsApiService);
+  private readonly keys = inject(ApiKeyStore);
   private readonly optionsApi = inject(ApiService);
   private readonly bridge = inject(ExtensionBridge);
   private readonly delay = inject(JOBS_DELAY);
@@ -114,6 +116,7 @@ export class JobsStore {
     const o = this.selectedOption();
     return (
       !!o?.available &&
+      this.keys.ready(o) &&
       !!this._cvFile() &&
       this._consent() &&
       (!o.requiresTrainingConsent || this._trainingConsent()) &&
@@ -131,6 +134,8 @@ export class JobsStore {
     if (this._mode() === 'CV' && (!this._consent() || (this.selectedOption()?.requiresTrainingConsent && !this._trainingConsent()))) {
       return 'Agree to how your CV is used, in the first step.';
     }
+    const option = this.selectedOption();
+    if (this._mode() === 'CV' && option && !this.keys.ready(option)) return `Enter your ${option.name} API key, in the first step.`;
     if (chosen.length === 0) return 'Choose at least one job board.';
     if (chosen.some((c) => c.types.length === 0)) return 'Choose job ads, posts or both for each board.';
     if (chosen.some((c) => !(c.minutes >= 1 && c.minutes <= 30))) return 'Set each time limit from 1 to 30 minutes.';

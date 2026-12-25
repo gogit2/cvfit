@@ -1,3 +1,4 @@
+import { ApiKeyStore } from '../api-key.store';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 
@@ -64,6 +65,17 @@ describe('JobsStore', () => {
     sent = [];
   });
   afterEach(() => store.reset());
+
+  it('needs the user key for a CV search, before planning and before starting', () => {
+    TestBed.inject(ApiService).getOptions = () => of(makeOptions().map((o) => ({ ...o, requiresApiKey: o.id === 'CLAUDE' })));
+    store.loadOptions();
+    store.updateChoice('WUZZUF', { selected: true });
+    expect(store.canPlan()).toBe(false);
+    expect(store.startProblem()).toContain('Claude API key');
+    TestBed.inject(ApiKeyStore).set('CLAUDE', 'sk-ant-test-123');
+    expect(store.canPlan()).toBe(true);
+    expect(store.startProblem()).toBeNull();
+  });
 
   it('offers only hosted options and resets consent when the AI changes', () => {
     expect(store.options().map((o) => o.id)).toEqual(['CLAUDE', 'GEMINI']);
