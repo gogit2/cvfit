@@ -1,5 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
+import { axe } from 'jest-axe';
+
+import { ApiKeyStore } from '../../core/api-key.store';
 import { OptionPickerComponent } from './option-picker.component';
 import { AnalysisOption } from '../../core/api.models';
 import { pickDefaultOption } from '../../core/analysis.store';
@@ -53,6 +56,31 @@ describe('OptionPickerComponent', () => {
     ]);
     expect(radio('CLAUDE').checked).toBe(true);
     expect(radio('LOCAL').checked).toBe(false);
+  });
+
+  it('asks for the key only when the chosen option needs one', async () => {
+    localStorage.clear();
+    const options = [makeOption({ id: 'CLAUDE', requiresApiKey: true }), makeOption({ id: 'LOCAL', name: 'Local model' })];
+    await render(options, 'LOCAL');
+    expect(el.querySelector('[data-testid="api-key"]')).toBeNull();
+    fixture.componentRef.setInput('selected', 'CLAUDE');
+    await fixture.whenStable();
+    const input = el.querySelector<HTMLInputElement>('[data-testid="api-key"]')!;
+    expect(input.type).toBe('password');
+    const keys = TestBed.inject(ApiKeyStore);
+    const type = async (value: string) => {
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+    };
+    await type('abc');
+    expect(el.textContent).toContain("doesn't look like a full API key");
+    await type('sk-ant-test-123');
+    expect(el.textContent).not.toContain("doesn't look like a full API key");
+    expect(keys.key('CLAUDE')).toBe('sk-ant-test-123');
+    expect(el.querySelector<HTMLInputElement>('[data-testid="api-key-remember"] input')!.checked).toBe(false);
+    expect(localStorage.length).toBe(0);
+    expect(await axe(el)).toHaveNoViolations();
   });
 
   it('emits the chosen option', async () => {

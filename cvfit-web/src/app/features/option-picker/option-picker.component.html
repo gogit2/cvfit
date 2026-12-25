@@ -30,6 +30,9 @@
       </div>
     }
   </mat-radio-group>
+  @if (keyOption(); as o) {
+    <app-api-key-field [option]="o" [disabled]="disabled()" />
+  }
   @if (allServerUnavailable()) {
     <p class="all-unavailable" role="note">
       The server-side options are currently unavailable. You can still use your own AI.
