@@ -31,6 +31,8 @@ cvfit:
     base-url: ${CVFIT_AI_BASE_URL:https://api.anthropic.com}
     timeout-seconds: 25
     max-retries: 2
+    # How much Claude thinks: low, medium, high. Higher is slower. Empty = not sent (older models without effort)
+    effort: ${CVFIT_AI_EFFORT:low}
   ollama:
     base-url: ${CVFIT_OLLAMA_BASE_URL:http://localhost:11434}
     model: ${CVFIT_OLLAMA_MODEL:qwen2.5:7b-instruct}

@@ -5,6 +5,7 @@ import com.cvfit.error.CvfitException;
 import com.cvfit.error.ErrorCode;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.time.Duration;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
@@ -24,6 +25,8 @@ import org.springframework.web.reactive.function.client.WebClientResponseExcepti
 public class ClaudeAiClient implements AiClient {
 
     static final String ANTHROPIC_VERSION = "2023-06-01";
+    /** Room for the model's thinking on top of the prompt's answer budget. */
+    static final int THINKING_TOKENS = 4_000;
     private static final Logger log = LoggerFactory.getLogger(ClaudeAiClient.class);
 
     private final WebClient webClient;
@@ -71,12 +74,7 @@ public class ClaudeAiClient implements AiClient {
             log.error("AI call skipped: promptId={} reason=missing-api-key", prompt.promptId());
             throw new CvfitException(ErrorCode.AI_UNAVAILABLE);
         }
-        Map<String, Object> body = Map.of(
-                "model", config.model(),
-                "max_tokens", prompt.maxTokens(),
-                "temperature", prompt.temperature(),
-                "system", prompt.system(),
-                "messages", List.of(Map.of("role", "user", "content", prompt.user())));
+        Map<String, Object> body = requestBody(prompt);
 
         int attempts = 2; // first try + one retry on transient failures
         for (int attempt = 1; attempt <= attempts; attempt++) {
@@ -92,6 +90,7 @@ public class ClaudeAiClient implements AiClient {
                         .retrieve()
                         .bodyToMono(JsonNode.class)
                         .block(Duration.ofSeconds(prompt.timeoutOr(config.timeoutSeconds()) + 5L));
+                checkStopReason(response, prompt);
                 String text = extractText(response);
                 log.info("AI call ok: promptId={} attempt={} durationMs={} inputTokens={} outputTokens={}",
                         prompt.promptId(), attempt, elapsedMs(start),
@@ -120,6 +119,32 @@ public class ClaudeAiClient implements AiClient {
             sleep(backoff);
         }
         throw new CvfitException(ErrorCode.AI_UNAVAILABLE);
+    }
+
+    /**
+     * Current Claude models reject {@code temperature} with a 400, so it is never sent. Their thinking
+     * counts toward {@code max_tokens}, so the prompt's answer budget gets extra room for it.
+     */
+    private Map<String, Object> requestBody(AiPrompt prompt) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("model", prompt.model() == null ? config.model() : prompt.model());
+        body.put("max_tokens", prompt.maxTokens() + THINKING_TOKENS);
+        if (config.effort() != null && !config.effort().isBlank()) {
+            body.put("output_config", Map.of("effort", config.effort().strip()));
+        }
+        body.put("system", prompt.system());
+        body.put("messages", List.of(Map.of("role", "user", "content", prompt.user())));
+        return body;
+    }
+
+    /** A refused or cut-off answer is unusable and would fail the same way again, so it is not retried. */
+    private static void checkStopReason(JsonNode response, AiPrompt prompt) {
+        String reason = response == null ? "" : response.path("stop_reason").asText();
+        if ("refusal".equals(reason) || "max_tokens".equals(reason)
+                || "model_context_window_exceeded".equals(reason)) {
+            log.warn("AI answer unusable: promptId={} stopReason={}", prompt.promptId(), reason);
+            throw new CvfitException(ErrorCode.AI_INVALID_OUTPUT);
+        }
     }
 
     private static String extractText(JsonNode response) {

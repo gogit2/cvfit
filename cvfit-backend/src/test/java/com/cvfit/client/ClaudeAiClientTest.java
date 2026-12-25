@@ -19,6 +19,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.web.reactive.function.client.WebClient;
 
 /** Lives in the client package to use the package-private backoff constructor. */
@@ -62,7 +64,42 @@ class ClaudeAiClientTest {
         assertThat(req.getHeader("x-api-key")).isEqualTo(KEY);
         assertThat(req.getHeader("anthropic-version")).isEqualTo("2023-06-01");
         String body = req.getBody().readUtf8();
-        assertThat(body).contains("\"model\":\"claude-test\"", "\"max_tokens\":500", "\"role\":\"user\"");
+        assertThat(body).contains("\"model\":\"claude-test\"", "\"max_tokens\":4500", "\"role\":\"user\"",
+                "\"output_config\":{\"effort\":\"low\"}");
+        // Current Claude models answer 400 when sampling settings are sent.
+        assertThat(body).doesNotContain("temperature", "top_p", "top_k");
+        logs.assertNotContains(KEY, PROMPT_TEXT);
+    }
+
+    @Test
+    void blankEffortIsNotSent() throws InterruptedException {
+        CvfitProperties props = new CvfitProperties(
+                new CvfitProperties.Ai("m", KEY, server.url("/").toString(), 1, 2, ""),
+                List.of(), List.of(), new CvfitProperties.Rate(10, 30, 30));
+        ClaudeAiClient noEffort = new ClaudeAiClient(
+                new WebClientConfig().aiWebClient(WebClient.builder(), props), props, Duration.ZERO);
+        server.enqueue(new MockResponse().setHeader("Content-Type", "application/json").setBody(OK_BODY));
+        noEffort.complete(prompt);
+        assertThat(server.takeRequest(1, TimeUnit.SECONDS).getBody().readUtf8()).doesNotContain("output_config");
+    }
+
+    @Test
+    void thinkingBlocksAreSkipped() {
+        server.enqueue(new MockResponse().setHeader("Content-Type", "application/json").setBody("""
+                {"content":[{"type":"thinking","thinking":"","signature":"x"},{"type":"text","text":"{}"}],
+                 "stop_reason":"end_turn"}"""));
+        assertThat(client.complete(prompt)).isEqualTo("{}");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"refusal", "max_tokens", "model_context_window_exceeded"})
+    void refusedOrCutOffAnswerIsInvalidOutputWithoutRetry(String stopReason) {
+        server.enqueue(new MockResponse().setHeader("Content-Type", "application/json").setBody(
+                "{\"content\":[{\"type\":\"text\",\"text\":\"" + PROMPT_TEXT + "\"}],\"stop_reason\":\""
+                        + stopReason + "\"}"));
+        assertThatThrownBy(() -> client.complete(prompt))
+                .extracting(e -> ((CvfitException) e).code()).isEqualTo(ErrorCode.AI_INVALID_OUTPUT);
+        assertThat(server.getRequestCount()).isEqualTo(1);
         logs.assertNotContains(KEY, PROMPT_TEXT);
     }
 

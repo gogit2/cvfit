@@ -17,13 +17,23 @@ public record CvfitProperties(
             String apiKey,
             @DefaultValue("https://api.anthropic.com") String baseUrl,
             @DefaultValue("25") int timeoutSeconds,
-            @DefaultValue("2") int maxRetries) {
+            @DefaultValue("2") int maxRetries,
+            @DefaultValue("low") String effort) {
+
+        @org.springframework.boot.context.properties.bind.ConstructorBinding
+        public Ai {
+        }
+
+        /** Shape without effort (tests); uses the default effort. */
+        public Ai(String model, String apiKey, String baseUrl, int timeoutSeconds, int maxRetries) {
+            this(model, apiKey, baseUrl, timeoutSeconds, maxRetries, "low");
+        }
 
         @Override
         public String toString() {
             // Never expose the API key via toString/logging.
             return "Ai[model=" + model + ", baseUrl=" + baseUrl + ", timeoutSeconds=" + timeoutSeconds
-                    + ", maxRetries=" + maxRetries + "]";
+                    + ", maxRetries=" + maxRetries + ", effort=" + effort + "]";
         }
     }
 
