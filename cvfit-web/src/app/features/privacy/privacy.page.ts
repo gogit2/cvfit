@@ -51,8 +51,10 @@ import { MatButtonModule } from '@angular/material/button';
         <li>Your CV is used to suggest searches. The job-related parts (skills, titles, years, languages) and the
           <strong>text of the jobs found</strong> are sent to the AI you choose. Nothing is saved.</li>
         <li>If you type job titles instead, no CV or AI is used. Your search goes only to the job boards you choose.</li>
-        <li>The CVFit extension reads only job pages, in the windows it opens, on the boards you allow. It never reads
+        <li>The CVFit extension looks only for jobs, in the windows it opens, on the boards you allow. It never reads
           your messages, passwords or cookies.</li>
+        <li>On Facebook it also opens your groups, public job groups and your home page, to find job posts. Posts that are not about jobs
+          never leave that page.</li>
         <li>The job boards see your visits like any other visit. If you use your own account, the board may limit or ban it.</li>
         <li>Your searches and results are cleared when you refresh or close the page.
           If you download them, the Excel file is made in your browser and saved only on your device.</li>
