@@ -3,7 +3,7 @@ import { BOARDS } from '../boards/boards';
 import { Board } from '../types';
 
 const NAMES: Record<Board, string> = {
-  WUZZUF: 'Wuzzuf', INDEED: 'Indeed', NAUKRIGULF: 'NaukriGulf', LINKEDIN: 'LinkedIn', FACEBOOK: 'Facebook',
+  WUZZUF: 'Wuzzuf', INDEED: 'Indeed', NAUKRIGULF: 'NaukriGulf', BAYT: 'Bayt', LINKEDIN: 'LinkedIn', FACEBOOK: 'Facebook',
 };
 
 /** Browsers grant site access only from a click on the extension's own page, so it is done here. */

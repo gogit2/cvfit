@@ -85,6 +85,33 @@ describe('ad readers', () => {
     expect(linkedin[0]).toMatchObject({ id: '4012345678', url: 'https://www.linkedin.com/jobs/view/4012345678/', date: '2026-12-20' });
   });
 
+  describe('Bayt', () => {
+    const at = (location: string, page = 0) => BOARDS.BAYT.searchUrl({ term: 'Java Developer', location, days: 90, page, itemType: 'AD' });
+    const card = (id: string, company: string) => `<li data-js-job data-job-id="${id}"><h2><a href="https://www.bayt.com/en/egypt/jobs/java-developer-${id}/">Java Developer</a></h2>
+      <div class="job-company-location-wrapper"><div>${company}</div></div><div class="jb-descr">Summary: Build services.</div>
+      <dl><dt class="jb-label-location job-company-location-wrapper"><a href="/en/egypt/jobs/java-developer-jobs-in-cairo/"><span>Cairo</span></a>, <a href="/en/egypt/jobs/java-developer-jobs/"><span>Egypt</span></a></dt></dl>
+      <span data-automation-jobactivedate="1763942400">30+ days ago</span></li>`;
+    const list = `<ul>${card('75744063', '<a href="/en/company/ibm-1501534/">IBM</a>')}${card('73698507', '<a>SSC</a>')}</ul>`;
+
+    it('opens the plain page of the country or city', () => {
+      expect(at('Egypt')).toBe('https://www.bayt.com/en/egypt/jobs/java-developer-jobs/');
+      expect(at('Cairo, Egypt', 1)).toBe('https://www.bayt.com/en/egypt/jobs/java-developer-jobs-in-cairo/?page=2');
+      expect(at('الرياض')).toContain('/en/saudi-arabia/jobs/');
+      expect(at('')).toContain('/en/international/jobs/');
+    });
+    it('reads company, place and the real date, with or without a company link', () => {
+      const items = readItems(page(list), at('Egypt'), 'BAYT', 'AD');
+      expect(items.map((i) => [i.id, i.company])).toEqual([['75744063', 'IBM'], ['73698507', 'SSC']]);
+      expect(items[0]).toMatchObject({ title: 'Java Developer', place: 'Cairo, Egypt', date: '2025-11-24', url: 'https://www.bayt.com/en/egypt/jobs/java-developer-75744063/' });
+    });
+    it('knows the last page', () => {
+      const doc = page(list);
+      expect(collect(doc, at('Egypt'), 'BAYT', 'AD', [], true)).toMatchObject({ lastPage: true });
+      doc.head.innerHTML += '<link rel="next" href="?page=2">';
+      expect(collect(doc, at('Egypt'), 'BAYT', 'AD', [], true)).not.toHaveProperty('lastPage');
+    });
+  });
+
   it('reads the full text of a job page and never runs its markup', () => {
     const doc = page(`<h1>Shown</h1><script type="application/ld+json">${JSON.stringify({
       '@type': 'JobPosting', title: 'Java Developer', datePosted: '2026-12-01', hiringOrganization: { name: 'Acme' },

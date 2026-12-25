@@ -1,5 +1,5 @@
 /** Shared types: contracts/extension-messages.md. Mirrored in cvfit-web/src/app/core/jobs/jobs.models.ts. */
-export type Board = 'WUZZUF' | 'INDEED' | 'NAUKRIGULF' | 'LINKEDIN' | 'FACEBOOK';
+export type Board = 'WUZZUF' | 'INDEED' | 'NAUKRIGULF' | 'BAYT' | 'LINKEDIN' | 'FACEBOOK';
 export type ItemType = 'AD' | 'POST';
 export type Mode = 'INCOGNITO' | 'OWN_ACCOUNT';
 
@@ -90,5 +90,5 @@ export interface StepResult {
 }
 
 export type ReaderReply =
-  | { state: 'OK'; items: FoundItem[]; atEnd: boolean; onPage: number; otherPage?: boolean; groups?: Group[]; /** More was read than fits in one reply. */ more?: boolean }
+  | { state: 'OK'; items: FoundItem[]; atEnd: boolean; onPage: number; otherPage?: boolean; groups?: Group[]; /** More was read than fits in one reply. */ more?: boolean; /** The board says this is its last result page. */ lastPage?: boolean }
   | { state: PauseReason };

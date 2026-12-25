@@ -76,6 +76,17 @@ describe('Sessions', () => {
     expect(JSON.stringify(b.stored)).not.toContain('SECRET JOB TEXT');
   });
 
+  it('continues on the same Bayt page after a bot check, and offers no page after the last', async () => {
+    await s.open(PAGE, request({ board: 'BAYT' }));
+    b.reply = { state: 'CAPTCHA' };
+    expect(await s.step(PAGE, 's1', { type: 'NEXT_PAGE' })).toEqual({ type: 'PAUSED', reason: 'CAPTCHA' });
+    const visited = b.visited.length;
+    b.reply = { state: 'OK', items: [], atEnd: true, onPage: 3, lastPage: true };
+    expect(await s.collect(PAGE, 's1')).toMatchObject({ type: 'ITEMS', hasNextPage: false });
+    expect(b.visited).toHaveLength(visited);
+    expect(b.visited.at(-1)).toMatch(/page=2$/);
+  });
+
   it('goes through the four post searches of a title, then stops offering more', async () => {
     await s.open(PAGE, request({ board: 'LINKEDIN', itemType: 'POST' }));
     b.reply = { state: 'OK', items: [], atEnd: true, onPage: 0 };

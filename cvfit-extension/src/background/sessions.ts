@@ -238,7 +238,7 @@ export class Sessions {
       if (cur) for (const i of items) cur.links[i.id] = i.url;
     });
     return {
-      type: 'ITEMS', items, atEnd: reply.atEnd || reply.onPage === 0, hasNextPage: hasPage(s.board, s.itemType, s.page + 1) && (reply.onPage > 0 || s.itemType === 'POST'),
+      type: 'ITEMS', items, atEnd: reply.atEnd || reply.onPage === 0, hasNextPage: !reply.lastPage && hasPage(s.board, s.itemType, s.page + 1) && (reply.onPage > 0 || s.itemType === 'POST'),
       ...(reply.onPage === 0 && { note: reply.otherPage ? 'OTHER_PAGE' : 'NOTHING_SEEN' }),
     };
   }

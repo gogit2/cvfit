@@ -126,13 +126,13 @@ function readAds(doc: Document, url: string, board: Board): FoundItem[] {
         })
       : null;
     const company = companyLink ?? card.querySelector('[data-testid="company-name"], [class*="company" i]');
-    const place = card.querySelector('[data-testid="text-location"], [class*="location" i]');
+    const place = card.querySelector(BOARDS[board].placeBox ?? '[data-testid="text-location"], [class*="location" i]');
     out.set(hit.id, {
       id: hit.id,
       type: 'AD',
       title,
       company: cut(company && textOf(company), 200)?.replace(/\s*-$/, '') ?? null,
-      place: cut(place && textOf(place), 200),
+      place: cut(place && textOf(place), 200)?.replace(/\s+,/g, ',') ?? null,
       date: dateOf(card, text),
       text,
       url: hit.url,
@@ -458,6 +458,9 @@ function shownText(el: Element): string {
 }
 
 function dateOf(card: Element, text: string): string | null {
+  // Bayt says "30+ days ago" for anything older, but keeps the real day in seconds.
+  const seconds = Number(card.querySelector('[data-automation-jobactivedate]')?.getAttribute('data-automation-jobactivedate'));
+  if (seconds > 1e9 && seconds < 1e10) return new Date(seconds * 1000).toISOString().slice(0, 10);
   const time = card.querySelector('time');
   return cut(time?.getAttribute('datetime') ?? time?.textContent, 100) ?? cut(text.match(DATE_TEXT)?.[0], 100);
 }
@@ -544,5 +547,7 @@ export function collect(doc: Document, url: string, board: Board, type: ItemType
   const known = new Set([...seen, ...folded]);
   const feed = type === 'POST' && !!BOARDS[board].feeds && !/\/search\b/.test(new URL(url).pathname);
   const fresh = all.filter((i) => !known.has(i.id) && (!feed || HIRING.test(i.text.normalize('NFKC'))));
-  return { state: 'OK', items: fresh.slice(0, max), atEnd: bottom && fresh.length <= max, onPage: all.length, otherPage: !BOARDS[board].readable.test(new URL(url).pathname) };
+  const { nextLink } = BOARDS[board];
+  const lastPage = !!nextLink && all.length > 0 && !doc.querySelector(nextLink);
+  return { state: 'OK', ...(lastPage && { lastPage }), items: fresh.slice(0, max), atEnd: bottom && fresh.length <= max, onPage: all.length, otherPage: !BOARDS[board].readable.test(new URL(url).pathname) };
 }

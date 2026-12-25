@@ -42,6 +42,10 @@ export interface BoardRules {
     /** Search in an exact period. */
     datedSearch(q: SearchQuery, now: Date): string;
   };
+  /** Where an ad card shows its place, when the usual names would find something else. */
+  placeBox?: string;
+  /** Present on every result page but the last. */
+  nextLink?: string;
   /** Path of a company link inside an ad card. */
   companyPath?: RegExp;
 }
@@ -154,6 +158,38 @@ const INDEED_SITES: [RegExp, string][] = [
   [/germany|berlin|munich/i, 'de'],
 ];
 
+/** Bayt has one section per country, and a general one. */
+const BAYT_PLACES: readonly [RegExp, string][] = [
+  [/egypt|cairo|giza|alexandria|مصر|القاهرة|الجيزة|الاسكندرية|الإسكندرية/i, 'egypt'],
+  [/emirates|\buae\b|dubai|abu dhabi|sharjah|الإمارات|الامارات|دبي|أبو ظبي/i, 'uae'],
+  [/saudi|\bksa\b|riyadh|jeddah|dammam|khobar|السعودية|الرياض|جدة/i, 'saudi-arabia'],
+  [/qatar|doha|قطر/i, 'qatar'],
+  [/kuwait|الكويت/i, 'kuwait'],
+  [/bahrain|manama|البحرين/i, 'bahrain'],
+  [/\boman\b|muscat|سلطنة عمان|مسقط/i, 'oman'],
+  [/jordan|amman|الأردن|الاردن/i, 'jordan'],
+  [/lebanon|beirut|لبنان|بيروت/i, 'lebanon'],
+  [/iraq|baghdad|العراق|بغداد/i, 'iraq'],
+  [/morocco|casablanca|rabat|المغرب/i, 'morocco'],
+  [/tunisia|تونس/i, 'tunisia'],
+  [/algeria|algiers|الجزائر/i, 'algeria'],
+  [/libya|tripoli|benghazi|ليبيا/i, 'libya'],
+  [/pakistan|karachi|lahore/i, 'pakistan'],
+  [/\bindia\b|mumbai|bangalore|delhi/i, 'india'],
+];
+const BAYT_CITIES: readonly [RegExp, string][] = [
+  [/giza|الجيزة/i, 'giza-cairo'],
+  [/cairo|القاهرة/i, 'cairo'],
+  [/alexandria|الاسكندرية|الإسكندرية/i, 'alexandria'],
+];
+
+/** Only plain addresses: Bayt's robots.txt excludes its sort and filter settings, so CVFit checks dates itself. */
+function baytSearch({ term, location, page }: SearchQuery): string {
+  const country = BAYT_PLACES.find(([re]) => re.test(location))?.[1] ?? 'international';
+  const city = country === 'egypt' ? BAYT_CITIES.find(([re]) => re.test(location))?.[1] : undefined;
+  return `https://www.bayt.com/en/${country}/jobs/${enc(slug(term))}-jobs${city ? `-in-${city}` : ''}/${page ? `?page=${page + 1}` : ''}`;
+}
+
 export const BOARDS: Record<Board, BoardRules> = {
   WUZZUF: {
     host: 'wuzzuf.net',
@@ -188,6 +224,18 @@ export const BOARDS: Record<Board, BoardRules> = {
     itemId: (u) => u.pathname.match(/-jid-(\d+)/)?.[1] ?? null,
     itemUrl: (_id, u) => clean(u),
     companyPath: /-careers-|-jobs-by-|-recruiter/,
+  },
+  BAYT: {
+    host: 'bayt.com',
+    types: ['AD'],
+    paged: true,
+    searchUrl: baytSearch,
+    readable: /^\/(?:en|ar)\/[a-z-]+\/jobs\//,
+    itemId: (u) => u.pathname.match(/^\/(?:en|ar)\/[a-z-]+\/jobs\/.+-(\d{5,})\/?$/)?.[1] ?? null,
+    itemUrl: (_id, u) => clean(u),
+    placeBox: '.jb-label-location',
+    nextLink: 'link[rel="next"]',
+    companyPath: /^\/(?:en|ar)\/company\/./,
   },
   LINKEDIN: {
     host: 'linkedin.com',
