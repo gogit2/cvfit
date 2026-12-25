@@ -4,10 +4,12 @@
 
 ## Done
 - Job search from start to finish: backend, `/jobs` page and browser extension (all tasks in `tasks.md`).
-- Tests: 311 backend, 257 web, 35 extension, all passing. Full flow checked in Firefox with fake
+- Tests: 311 backend, 260 web, 35 extension, all passing. Full flow checked in Firefox with fake
   boards and a fake AI. Details: `checklists/validation-run.md`.
 - Fixed the Claude client: current models refuse `temperature`, so it is no longer sent.
 - Gemini works with real calls.
+- New UI applied to the whole app, on branch `006-teal-sand-ui`. 260 web tests pass; every page checked
+  in Firefox (light, dark, phone size) for contrast and overflow.
 
 ## Not done yet
 - [ ] First run on a real job board (start with Wuzzuf, 1 board, 3 minutes). Page reading may need fixes.
@@ -15,9 +17,8 @@
 - [ ] Real Claude run: the API account had no credit.
 - [ ] Run the extension in Chrome and Edge.
 - [ ] Check each board's terms before public use. Wuzzuf's robots.txt disallows its search pages.
-- [ ] Apply the new UI (below).
 
-## Next: the new UI
+## The new UI (applied)
 Chosen: option 7 "Inbox" (job list on the left, details on the right) with colour set 6, teal and sand.
 Pictures and source: `design/ui-options/` (`7T6.png`, `mockups.html?d=7&c=T6`).
 
@@ -30,7 +31,7 @@ Pictures and source: `design/ui-options/` (`7T6.png`, `mockups.html?d=7&c=T6`).
 | Page background | `#f8f6f2` |
 | Text | `#1b1d22`, font Figtree |
 
-- Apply to the whole app: Home, Match, Power my CV, Find jobs, Privacy, with a matching dark mode.
+- Colours live in `cvfit-web/src/styles/_tokens.scss`, light and dark side by side.
 - Keep the labels Strong fit, Maybe and No fit. No number circle: CVFit does not score jobs.
 
 ## Ideas, not started
