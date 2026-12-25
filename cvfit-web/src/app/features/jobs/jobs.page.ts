@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, inject, linkedSignal, signal } from '@angular/core';
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -13,7 +13,7 @@ import { JobHandoffService } from '../../core/job-handoff.service';
 import { searchLink } from '../../core/jobs/board-links';
 import { DATE_RANGES } from '../../core/jobs/job-age';
 import { MergedJob, filterJobs, jobTitle, mergeJobs } from '../../core/jobs/job-merge';
-import { BOARD_NAMES, Board, BoardChoice, BoardInfo, FIT_NAMES, FitLabel, ItemType, JobSession } from '../../core/jobs/jobs.models';
+import { BOARD_NAMES, Board, BoardChoice, BoardInfo, FIT_NAMES, FitLabel, ItemType, JobSession, SearchMode } from '../../core/jobs/jobs.models';
 import { jobsSheet, jobsSheetName } from '../../core/jobs/jobs-sheet';
 import { JobsStore, MAX_TERMS } from '../../core/jobs/jobs.store';
 import { ErrorBannerComponent } from '../../shared/error-banner/error-banner.component';
@@ -30,7 +30,7 @@ export enum JobsStep {
 }
 
 const TITLES: Record<JobsStep, string> = {
-  [JobsStep.CV]: 'Your CV',
+  [JobsStep.CV]: 'Start',
   [JobsStep.SEARCH]: 'Search words',
   [JobsStep.BOARDS]: 'Job boards',
   [JobsStep.RESULTS]: 'Jobs',
@@ -47,6 +47,7 @@ const WHY_TITLES: Record<FitLabel, string> = {
 @Component({
   selector: 'app-jobs-page',
   imports: [
+    NgTemplateOutlet,
     RouterLink,
     MatButtonModule,
     MatCheckboxModule,
@@ -87,17 +88,22 @@ export class JobsPage {
   /** Phones show either the list or one job. */
   readonly reading = signal(false);
 
-  readonly steps: StepperItem[] = Object.values(JobsStep).map((id) => ({ id, title: TITLES[id] }));
+  /** Typed titles are entered in the first step, so that way has no separate search step. */
+  readonly steps = computed<StepperItem[]>(() =>
+    Object.values(JobsStep)
+      .filter((id) => id !== JobsStep.SEARCH || this.store.mode() === 'CV')
+      .map((id) => ({ id, title: TITLES[id] })),
+  );
   readonly reachable = computed(() => {
     const out = [JobsStep.CV];
-    if (this.store.plan()) out.push(JobsStep.SEARCH);
+    if (this.store.plan() && this.store.mode() === 'CV') out.push(JobsStep.SEARCH);
     if (this.store.plan() && this.store.terms().length) out.push(JobsStep.BOARDS);
     if (this.store.sessions().length) out.push(JobsStep.RESULTS);
     return out;
   });
   readonly completed = computed(() => {
-    const at = this.steps.findIndex((s) => s.id === this.current());
-    return this.steps.slice(0, at).map((s) => s.id);
+    const at = this.steps().findIndex((s) => s.id === this.current());
+    return this.steps().slice(0, at).map((s) => s.id);
   });
 
   readonly merged = computed(() => mergeJobs(this.store.entries()));
@@ -169,6 +175,14 @@ export class JobsPage {
 
   protected onOption(id: AnalysisOptionId): void {
     this.store.selectOption(id);
+  }
+
+  protected setMode(mode: SearchMode): void {
+    this.store.setMode(mode);
+  }
+
+  protected useTitles(): void {
+    this.store.useTitles(() => this.goTo(JobsStep.BOARDS));
   }
 
   protected suggest(): void {
@@ -248,7 +262,7 @@ export class JobsPage {
   }
 
   protected match(job: MergedJob): void {
-    this.handoff.set(this.jobText(job), this.store.cvFile());
+    this.handoff.set(this.jobText(job), this.store.judged() ? this.store.cvFile() : null);
     void this.router.navigateByUrl('/');
   }
 

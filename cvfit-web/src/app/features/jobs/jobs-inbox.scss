@@ -8,6 +8,7 @@
 
 .list-pane { overflow: hidden; border-radius: 14px; background: var(--cv-surface); box-shadow: var(--cv-shadow-card); }
 .fits { display: flex; flex-wrap: wrap; gap: var(--cv-space-2); padding: var(--cv-space-4); }
+.unjudged { padding: var(--cv-space-4); }
 .filters { padding: 0 var(--cv-space-4) var(--cv-space-4); }
 
 .chip-button {

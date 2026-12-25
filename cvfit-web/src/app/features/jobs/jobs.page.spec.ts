@@ -41,7 +41,7 @@ describe('JobsPage', () => {
       providers: [
         provideRouter([]),
         { provide: ApiService, useValue: { getOptions: () => of(options) } },
-        { provide: JobsApiService, useValue: { plan: () => of(PLAN), step: (r: JobStepRequest) => of(judged(r, { type: 'SCROLL' })) } },
+        { provide: JobsApiService, useValue: { plan: () => of(PLAN), boards: () => of(PLAN.boards), step: (r: JobStepRequest) => of(judged(r, { type: 'SCROLL' })) } },
         { provide: ExtensionBridge, useValue: { send } },
       ],
     });
@@ -152,6 +152,27 @@ describe('JobsPage', () => {
     expect(fixture.componentInstance.links()[0].url).toContain('within_1_week');
     await click('jobs-start');
     expect(q('job')!.textContent).toContain('Wuzzuf, no date shown');
+  });
+
+  it('goes from typed titles to a plain list, without a CV or consent', async () => {
+    await create([]);
+    await click('mode-TITLES');
+    expect(q('jobs-consent')).toBeNull();
+    const input = q('jobs-term') as HTMLInputElement;
+    input.value = 'Java developer';
+    input.dispatchEvent(new Event('blur'));
+    await stable();
+    expect(await axe(el)).toHaveNoViolations();
+    await click('jobs-use-titles');
+    expect(q('jobs-step-boards')).not.toBeNull();
+    expect(el.textContent).toContain('only to the job boards you choose');
+    await click('board-WUZZUF');
+    await click('jobs-start');
+    expect(q('job')!.textContent).not.toContain('Not checked');
+    expect(q('fit-ALL')).toBeNull();
+    expect(q('jobs-unjudged')).not.toBeNull();
+    expect(q('job-detail')!.querySelector('.why')).toBeNull();
+    expect(await axe(el)).toHaveNoViolations();
   });
 
   it('warns before using an account, and shows assisted mode', async () => {
