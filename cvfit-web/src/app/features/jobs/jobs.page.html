@@ -1,0 +1,320 @@
+<div class="jobs">
+  <header class="jobs-header">
+    <h1 class="jobs-title">Find jobs that fit my CV</h1>
+    <p class="jobs-lead">
+      CVFit opens the job boards you choose, reads the jobs that appear, and shows you the ones that fit. It never
+      applies, messages or posts for you.
+    </p>
+  </header>
+
+  <app-stepper
+    [steps]="steps"
+    [current]="current()"
+    [completed]="completed()"
+    [reachable]="reachable()"
+    [disabled]="store.planning()"
+    (goTo)="goTo($event)"
+  />
+
+  @switch (current()) {
+    @case (Step.CV) {
+      <section class="step cv-card" data-testid="jobs-step-cv" aria-labelledby="jobs-cv-title">
+        <h2 id="jobs-cv-title" class="step-heading" tabindex="-1">{{ titles[Step.CV] }}</h2>
+        <app-upload-dropzone [file]="store.cvFile()" (fileChange)="store.setCvFile($event)" />
+        @if (store.optionsStatus() === 'loading') {
+          <p role="status">Loading options…</p>
+        } @else if (store.optionsStatus() === 'error') {
+          <p class="field-error" role="alert">We couldn't load the AI options.</p>
+          <button mat-stroked-button type="button" (click)="store.loadOptions()">Try again</button>
+        } @else if (store.options().length === 0) {
+          <p class="field-error" role="alert" data-testid="jobs-no-option">
+            Job search needs Claude or Gemini, and neither is turned on for this server.
+          </p>
+        } @else {
+          <app-option-picker
+            [options]="store.options()"
+            [selected]="store.selectedOption()?.id ?? null"
+            [disabled]="store.planning()"
+            (selectedChange)="onOption($event)"
+          />
+        }
+        <p class="notice" id="jobs-consent-notice">
+          <mat-icon aria-hidden="true">shield</mat-icon>
+          <span>
+            {{ consentText() }} {{ contactNote }} The text of the jobs found is sent to the same AI.
+            <a routerLink="/privacy">Read the privacy notice</a>
+          </span>
+        </p>
+        <mat-checkbox
+          data-testid="jobs-consent"
+          [checked]="store.consent()"
+          (change)="store.setConsent($event.checked)"
+          aria-describedby="jobs-consent-notice"
+        >
+          I agree that my CV is processed for this job search.
+        </mat-checkbox>
+        @if (store.selectedOption()?.requiresTrainingConsent) {
+          <mat-checkbox [checked]="store.trainingConsent()" (change)="store.setTrainingConsent($event.checked)">
+            {{ trainingLabel() }}
+          </mat-checkbox>
+        }
+        @if (store.error(); as err) {
+          <app-error-banner [error]="err" [dismissible]="true" (dismissed)="store.clearError()" />
+        }
+        @if (store.planning()) {
+          <mat-progress-bar mode="indeterminate" aria-label="Reading your CV" />
+        }
+        <button mat-flat-button type="button" class="main" data-testid="jobs-suggest" [disabled]="!store.canPlan()" (click)="suggest()">
+          {{ store.planning() ? 'Reading your CV…' : 'Suggest search words' }}
+        </button>
+      </section>
+    }
+
+    @case (Step.SEARCH) {
+      <section class="step cv-card" data-testid="jobs-step-search" aria-labelledby="jobs-search-title">
+        <h2 id="jobs-search-title" class="step-heading" tabindex="-1">{{ titles[Step.SEARCH] }}</h2>
+        <p class="step-lead">From your CV. Remove or add searches, up to {{ maxTerms }}.</p>
+        <ul class="chips" aria-label="Searches">
+          @for (term of store.terms(); track term) {
+            <li class="chip">
+              <span dir="auto">{{ term }}</span>
+              <button mat-icon-button type="button" [attr.aria-label]="'Remove ' + term" (click)="store.removeTerm(term)">
+                <mat-icon aria-hidden="true">close</mat-icon>
+              </button>
+            </li>
+          }
+        </ul>
+        <form class="row" (submit)="$event.preventDefault(); addTerm(termInput)">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Add a search</mat-label>
+            <input matInput #termInput maxlength="80" [disabled]="store.terms().length >= maxTerms" data-testid="jobs-term" />
+          </mat-form-field>
+          <button mat-stroked-button type="submit" [disabled]="store.terms().length >= maxTerms">Add</button>
+        </form>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Location (optional)</mat-label>
+          <input matInput maxlength="100" placeholder="Cairo" [value]="store.location()" (input)="store.setLocation(value($event))" />
+        </mat-form-field>
+        <button
+          mat-flat-button
+          type="button"
+          class="main"
+          data-testid="jobs-to-boards"
+          [disabled]="store.terms().length === 0"
+          (click)="goTo(Step.BOARDS)"
+        >
+          Next
+        </button>
+      </section>
+    }
+
+    @case (Step.BOARDS) {
+      <section class="step cv-card" data-testid="jobs-step-boards" aria-labelledby="jobs-boards-title">
+        <h2 id="jobs-boards-title" class="step-heading" tabindex="-1">{{ titles[Step.BOARDS] }}</h2>
+        <p class="step-lead">Each choice opens in its own window, side by side.</p>
+        @for (c of store.choices(); track c.board) {
+          <div class="board" [class.on]="c.selected">
+            <mat-checkbox
+              [attr.data-testid]="'board-' + c.board"
+              [checked]="c.selected"
+              (change)="store.updateChoice(c.board, { selected: $event.checked })"
+            >
+              <strong>{{ names[c.board] }}</strong>
+            </mat-checkbox>
+            @if (c.selected) {
+              <p class="hint">
+                @if (info(c.board)?.automatic) {
+                  CVFit searches and scrolls for you.
+                } @else {
+                  You search and scroll in the window; CVFit collects and checks the jobs you pass. This site's rules
+                  don't allow automatic browsing.
+                }
+              </p>
+              @if (info(c.board)?.supportsAds && info(c.board)?.supportsPosts) {
+                <div class="row" role="group" [attr.aria-label]="'What to search on ' + names[c.board]">
+                  <mat-checkbox [checked]="c.types.includes('AD')" (change)="toggleType(c, 'AD', $event.checked)">Job ads</mat-checkbox>
+                  <mat-checkbox [checked]="c.types.includes('POST')" (change)="toggleType(c, 'POST', $event.checked)">Posts</mat-checkbox>
+                </div>
+              }
+              <div class="row">
+                <label class="field">
+                  Time limit (minutes)
+                  <input type="number" min="1" max="30" [value]="c.minutes" (input)="setMinutes(c, $event)" />
+                </label>
+                <label class="field">
+                  Open in
+                  <select [attr.data-testid]="'mode-' + c.board" (change)="store.updateChoice(c.board, { mode: value($event) === 'OWN_ACCOUNT' ? 'OWN_ACCOUNT' : 'INCOGNITO' })">
+                    <option value="INCOGNITO" [selected]="c.mode === 'INCOGNITO'">Private window</option>
+                    <option value="OWN_ACCOUNT" [selected]="c.mode === 'OWN_ACCOUNT'">My own account</option>
+                  </select>
+                </label>
+              </div>
+              @if (c.mode === 'OWN_ACCOUNT') {
+                <div class="warning">
+                  <mat-checkbox
+                    [attr.data-testid]="'account-' + c.board"
+                    [checked]="c.accountConsent"
+                    (change)="store.updateChoice(c.board, { accountConsent: $event.checked })"
+                  >
+                    I understand that {{ names[c.board] }} may limit or ban my account for using a tool like this.
+                  </mat-checkbox>
+                </div>
+              }
+            }
+          </div>
+        }
+
+        @if (store.extension() === 'missing') {
+          <div class="help" data-testid="jobs-no-extension">
+            <h3>You need the CVFit extension</h3>
+            <p>It opens the boards and reads the jobs on screen. Install it, then reload this page.</p>
+            <button mat-stroked-button type="button" (click)="store.checkExtension()">Check again</button>
+            @if (links().length) {
+              <p>Or open the searches yourself:</p>
+              <ul>
+                @for (l of links(); track l.url) {
+                  <li><a [href]="l.url" target="_blank" rel="noopener noreferrer">{{ l.label }}</a></li>
+                }
+              </ul>
+            }
+          </div>
+        } @else if (store.extension() !== 'unknown') {
+          <button mat-stroked-button type="button" class="setup" (click)="store.openSetup()">Extension setup</button>
+        }
+
+        <p class="notice">
+          <mat-icon aria-hidden="true">shield</mat-icon>
+          <span>
+            Your job profile and the jobs found are sent to {{ store.selectedOption()?.recipient }}. Nothing is saved.
+            Keep this page open while the search runs.
+          </span>
+        </p>
+        @if (store.startProblem(); as problem) {
+          <p role="status" data-testid="jobs-problem">{{ problem }}</p>
+        }
+        <button
+          mat-flat-button
+          type="button"
+          class="main"
+          data-testid="jobs-start"
+          [disabled]="!!store.startProblem() || store.running()"
+          (click)="start()"
+        >
+          Start searching
+        </button>
+      </section>
+    }
+
+    @case (Step.RESULTS) {
+      <section class="step" data-testid="jobs-step-results" aria-labelledby="jobs-results-title">
+        <div class="row between">
+          <h2 id="jobs-results-title" class="step-heading" tabindex="-1">{{ titles[Step.RESULTS] }}</h2>
+          @if (store.running()) {
+            <button mat-stroked-button type="button" data-testid="jobs-stop-all" (click)="store.stopAll()">Stop all</button>
+          } @else {
+            <button mat-stroked-button type="button" data-testid="jobs-new" (click)="newSearch()">New search</button>
+          }
+        </div>
+
+        <ul class="sessions" aria-label="Job boards">
+          @for (s of store.sessions(); track s.id) {
+            <li class="cv-card session" [attr.data-testid]="'session-' + s.board + '-' + s.itemType">
+              <div class="row between">
+                <strong>{{ names[s.board] }} {{ s.itemType === 'AD' ? 'job ads' : 'posts' }}</strong>
+                <span>{{ timeLeft(s) }}</span>
+              </div>
+              <p>{{ s.count }} found</p>
+              <p [attr.role]="s.status === 'PAUSED' ? 'alert' : 'status'">{{ s.message }}</p>
+              @if (s.status === 'RUNNING' || s.status === 'OPENING') {
+                <mat-progress-bar mode="indeterminate" [attr.aria-label]="'Searching ' + names[s.board]" />
+              }
+              <div class="row">
+                @if (s.status === 'PAUSED') {
+                  <button mat-flat-button type="button" (click)="store.resume(s.id)">Continue</button>
+                }
+                @if (s.status !== 'DONE' && s.status !== 'FAILED') {
+                  <button mat-button type="button" [attr.aria-label]="'Stop ' + names[s.board]" (click)="store.stop(s.id)">Stop</button>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+
+        @if (merged().length) {
+          <div class="row filters" role="group" aria-label="Filters">
+            <label class="field">
+              Board
+              <select data-testid="filter-board" (change)="boardFilter.set($any(value($event)) || null)">
+                <option value="">All</option>
+                @for (b of foundBoards(); track b) {
+                  <option [value]="b">{{ names[b] }}</option>
+                }
+              </select>
+            </label>
+            <label class="field">
+              Type
+              <select (change)="typeFilter.set($any(value($event)) || null)">
+                <option value="">All</option>
+                <option value="AD">Job ads</option>
+                <option value="POST">Posts</option>
+              </select>
+            </label>
+            <label class="field">
+              Fit
+              <select data-testid="filter-fit" (change)="labelFilter.set($any(value($event)) || null)">
+                <option value="">All</option>
+                @for (l of fitLabels; track l) {
+                  <option [value]="l">{{ labels[l] }}</option>
+                }
+              </select>
+            </label>
+            @if (noFitCount()) {
+              <mat-checkbox data-testid="show-no-fit" [checked]="showNoFit()" (change)="showNoFit.set($event.checked)">
+                Show no fit ({{ noFitCount() }})
+              </mat-checkbox>
+            }
+          </div>
+        }
+
+        <p role="status" class="hint">{{ shown().length }} of {{ merged().length }} jobs shown</p>
+        <ul class="results" aria-label="Jobs found">
+          @for (job of shown(); track job.key) {
+            <li class="cv-card job" data-testid="job">
+              <div class="row between">
+                <h3 dir="auto">{{ job.best.title ?? 'Post on ' + names[job.best.board] }}</h3>
+                <span class="fit" [class]="'fit fit-' + job.best.label">{{ labels[job.best.label] }}</span>
+              </div>
+              <p class="hint" dir="auto">
+                {{ names[job.best.board] }}
+                @if (job.best.company) { · {{ job.best.company }} }
+                @if (job.best.place) { · {{ job.best.place }} }
+                @if (job.best.date) { · {{ job.best.date }} }
+              </p>
+              <p>{{ job.best.reason }}</p>
+              @if (job.best.quote) {
+                <blockquote dir="auto">{{ job.best.quote }}</blockquote>
+              }
+              <details>
+                <summary>Preview</summary>
+                <p class="preview" dir="auto">{{ job.best.text }}</p>
+              </details>
+              <div class="row">
+                <a mat-flat-button [href]="job.best.url" target="_blank" rel="noopener noreferrer">
+                  Open on {{ names[job.best.board] }}
+                </a>
+                <button mat-stroked-button type="button" data-testid="job-match" (click)="match(job)">Match my CV</button>
+                <button mat-stroked-button type="button" data-testid="job-power" (click)="power(job)">Power my CV</button>
+              </div>
+              @for (other of otherSources(job); track other.url) {
+                <a class="hint" [href]="other.url" target="_blank" rel="noopener noreferrer">Also on {{ names[other.board] }}</a>
+              }
+            </li>
+          }
+        </ul>
+        @if (merged().length) {
+          <p class="hint">Results are cleared when you refresh or close this page.</p>
+        }
+      </section>
+    }
+  }
+</div>
