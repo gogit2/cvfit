@@ -65,6 +65,9 @@ const ERROR_TEXT: Record<string, string> = {
 const ONLY_OLDER = 'Every job here was older than you asked for. Try a longer time range.';
 const ONLY_ABROAD = 'The jobs here were in other countries. Try another place or a longer time range.';
 const ONLY_UNRELATED = 'No post here offers the job titles you typed. Try other titles or a longer time range.';
+/** Checks in a row before CVFit gives up on a board. */
+const MAX_CHECKS = 3;
+const CHECK_REPEATS = 'The board kept asking for a check or blocking the window, so CVFit stopped here. Jobs found so far are kept.';
 /** Reads in a row without a fitting post before the next search. */
 const DRY_READS = 3;
 /** Enough for the longest time limit. */
@@ -410,6 +413,7 @@ export class JobsStore {
     let steps = 0;
     let pages = 1;
     let dry = 0;
+    let checks = 0;
     let next: AgentStep | null = null;
     const active = () => run === this.runId && this.session(id)?.status !== 'DONE' && this.session(id)?.status !== 'FAILED';
 
@@ -459,6 +463,11 @@ export class JobsStore {
       if (!reply || reply.type === 'ERROR') return this.fail(id, reply);
       if (reply.type === 'CLOSED') return this.finish(id, CLOSE_TEXT[reply.reason] ?? 'Finished.');
       if (reply.type === 'PAUSED') {
+        if ((reply.reason === 'CAPTCHA' || reply.reason === 'BLOCKED') && ++checks > MAX_CHECKS) {
+          void this.bridge.send({ type: 'STOP', sessionId: id });
+          this.patch(id, () => ({ status: 'DONE', message: CHECK_REPEATS }));
+          return;
+        }
         const message = PAUSE_TEXT[reply.reason] ?? 'This board is waiting for you.';
         this.patch(id, () => ({ status: 'PAUSED', message }));
         await new Promise<void>((resolve) => this.resumers.set(id, resolve));
@@ -469,6 +478,7 @@ export class JobsStore {
         continue;
       }
       if (reply.type !== 'ITEMS') return this.fail(id, null);
+      checks = 0;
       const { atEnd, hasNextPage } = reply;
       // Shown at once; judged right after. Jobs already found stay even if this board stops now.
       const had = new Set(this._entries().map((e) => e.id));

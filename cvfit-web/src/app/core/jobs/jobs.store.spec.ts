@@ -362,6 +362,22 @@ describe('JobsStore', () => {
     expect(session('WUZZUF')).toMatchObject({ status: 'DONE', count: 1 });
   });
 
+  it('stops a board that keeps asking for a check, and keeps its jobs', async () => {
+    const check: ExtensionReply = { type: 'PAUSED', reason: 'CAPTCHA' };
+    script.WUZZUF = [items('a'), check, check, check, check];
+    store.updateChoice('WUZZUF', { selected: true });
+    store.start();
+    await settle();
+    for (let i = 0; i < 3; i++) {
+      expect(session('WUZZUF').status).toBe('PAUSED');
+      store.resume(session('WUZZUF').id);
+      await settle();
+    }
+    expect(session('WUZZUF')).toMatchObject({ status: 'DONE', count: 1 });
+    expect(session('WUZZUF').message).toContain('kept asking');
+    expect(sent.at(-1)?.type).toBe('STOP');
+  });
+
   it('never sends a page action in assisted mode', async () => {
     script.LINKEDIN = [items(), items('a'), items('b')];
     store.updateChoice('LINKEDIN', { selected: true });
