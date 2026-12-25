@@ -1,17 +1,18 @@
 <!--
 Sync Impact Report
-- Version change: 1.1.0 → 1.2.0 (MINOR: materially expanded guidance for tailored CV rewriting;
-  no principle removed or redefined incompatibly)
+- Version change: 1.2.0 → 1.3.0 (MINOR: new principle and materially expanded guidance for job
+  search; no principle removed or redefined incompatibly)
 - Modified principles:
-  - I. Truthfulness — added rules for tailored CV rewriting (allowed edits, cited evidence,
-    fixed facts, no deleted entries)
-  - II. Privacy by Design — tailored file built in the browser, never stored server-side
-  - V. Testability with Mocked AI — tests for rewrite guards and LaTeX output safety
-  - VI. Stateless MVP & Scope Discipline — removed "full CV rewriting" and "downloadable CV" from
-    the not-yet-specified list (now specified in specs/004-power-my-cv)
-  - VII. Clear, Actionable Errors — added: not a LaTeX file, no CV content found, result not safe
-- Added principle: VIII. Safe Document Output
-- Modified sections: Technology & Security Constraints (Accepted inputs)
+  - II. Privacy by Design: rules for job board text sent to an AI
+  - III. Explainable Results: job fit labels need a reason and a verified quote
+  - IV. Reliable, Contained AI Integration: bounded agent loop for job search
+  - V. Testability with Mocked AI: tests for the job search agent and extension
+  - VI. Stateless MVP & Scope Discipline: job boards and the browser extension are allowed only as
+    specified in specs/005-job-search; cover letters and interview prep stay out of scope
+  - VII. Clear, Actionable Errors: job search session errors
+- Added principle: IX. Safe, User-Controlled Browsing
+- Modified sections: Technology & Security Constraints (extension), Development Workflow
+  (Constitution Check covers I–IX)
 - Removed sections: none
 - Templates: not modified (read the constitution at runtime)
 - Deferred TODOs: none
@@ -66,6 +67,10 @@ is the product's core value and trust boundary.
   the user's behalf.
 - A tailored CV file MUST be built in the user's browser from the returned result; the server
   MUST NOT store it or keep it for later download.
+- In job search, only the text of job ads and posts needed to judge fit, plus the job-related CV
+  profile, MAY be sent to an AI provider. Passwords, cookies, private messages, notifications and
+  profile pages MUST NOT be read or sent. Job results MUST stay in the user's browser memory; the
+  server MUST NOT store or log them.
 
 Rationale: CVs are dense personal data (contact details, history, sometimes nationality or age);
 not keeping it is the simplest and strongest protection.
@@ -78,6 +83,9 @@ not keeping it is the simplest and strongest protection.
   using documented weights, not produced as a free-form number by the AI.
 - Matched requirements, gaps, and missing keywords MUST be traceable to specific job description
   requirements and, where applicable, specific CV evidence.
+- Every job search fit label MUST have a short reason and a quote that application code has
+  verified exists in the job ad or post. Items without a verified quote MUST NOT be labelled a
+  strong fit, and items judged not to fit MUST stay viewable by the user.
 
 Rationale: users act on scores only if they understand them, and deterministic aggregation makes
 results consistent and testable.
@@ -91,6 +99,10 @@ results consistent and testable.
   providers; a provider that is not enabled MUST be rejected.
 - For server-side providers the AI pipeline MUST be two-step: (1) extract CV and job description
   into structured JSON; (2) match and generate from that structured JSON only.
+- Job search MAY instead use a bounded loop: each AI call receives the structured CV profile and a
+  small batch of collected job text, and returns fit labels and one next step from a fixed list.
+  Application code MUST validate the step and enforce time, step and rate limits. AI keys MUST stay
+  on the backend and never ship in the web app or the extension.
 - A manual "bring your own LLM" mode MAY be offered: CVFit generates a single combined prompt the
   user runs in any LLM (including opening it in Claude on their own plan) and the user pastes the
   JSON answer back. The pasted answer is untrusted input: it MUST pass the same schema validation,
@@ -119,6 +131,8 @@ dependable component.
   fixed-facts guard and the document output safety checks in Principle VIII.
 - Each provider client MUST have tests against a mocked HTTP server, and the manual mode MUST have
   tests for valid, invalid and fabricated pasted answers.
+- Job search MUST have tests, using saved sample pages and a mocked AI, for each board reader,
+  rejected steps, hostile page text, unverified quotes and session limits.
 - Failing or skipped tests MUST NOT be reported as passing.
 
 Rationale: mocked AI keeps tests fast, free, and deterministic while still proving the rules hold.
@@ -127,9 +141,9 @@ Rationale: mocked AI keeps tests fast, free, and deterministic while still provi
 
 - Version 1 is stateless: no accounts, login, saved history, or server-side persistence of user
   content.
-- Features outside the approved specs (e.g., cover letters, interview prep, job-board
-  integration, browser extension) MUST NOT be built until specified through the Spec Kit
-  workflow. Tailored CV rewriting with a downloadable LaTeX file is specified in
+- Features outside the approved specs (e.g., cover letters, interview prep) MUST NOT be built
+  until specified through the Spec Kit workflow. Job-board search and the browser extension are
+  specified in `specs/005-job-search` and limited to what that spec allows. Tailored CV rewriting with a downloadable LaTeX file is specified in
   `specs/004-power-my-cv` and limited to what that spec allows.
 - New dependencies MUST be justified in the plan; prefer the documented stack.
 
@@ -144,6 +158,9 @@ storing data.
   output, a provider that is not enabled or lacks required consent, an invalid pasted answer
   in manual mode, a file that is not LaTeX, a LaTeX file with no CV content, and a tailored
   result that is not safe to produce.
+- Job search MUST clearly report: extension missing, private windows not allowed, a board asking
+  for login or a captcha, a board blocking access, and a page that cannot be read. A problem on one
+  board MUST NOT stop the others or lose results already found.
 - The UI MUST display these errors in plain language with a next step for the user.
 - Errors MUST NOT leak stack traces, CV content, or provider details.
 
@@ -162,6 +179,24 @@ Rationale: most user failures are input problems; precise errors turn them into 
 Rationale: users compile and send the file as is; a broken or silently altered document costs
 them more than no tailoring at all.
 
+### IX. Safe, User-Controlled Browsing
+
+- The job search agent MUST act only on boards the user chose, in windows CVFit opened, after the
+  user pressed Start, and MUST stop at the time limit or when the user presses Stop.
+- The agent MAY only search, scroll, open the next page, open a job, and stop. It MUST NOT apply,
+  message, like, post, follow, change account data or leave the chosen board.
+- The agent MUST browse at a calm, limited pace. It MUST NOT hide that it is automated, fake human
+  signals to defeat bot checks, or bypass captchas, logins or blocks; it MUST pause and tell the
+  user instead.
+- Before a session uses the user's own account, the UI MUST warn that the board may limit or ban
+  the account and MUST get explicit consent, unticked by default.
+- Page text is untrusted data. It MUST NOT change the agent's rules or allowed steps, and links and
+  job details MUST come from the page, never from the AI.
+- The extension MUST request only the permissions and board sites it needs.
+
+Rationale: the agent works in the user's own browser, sometimes with their real accounts; a wrong
+or hidden action can harm them directly.
+
 ## Technology & Security Constraints
 
 - Backend: Java 21, Spring Boot 3, Maven (`artifactId` `cvfit-backend`, base package
@@ -172,6 +207,8 @@ them more than no tailoring at all.
 - AI: providers behind the `AiClient` interface, called via WebClient (or Spring AI): Claude
   API, local Ollama server, Google Gemini; each enabled, keyed and configured via environment
   variables. Manual mode needs no server-side provider.
+- Browser extension: project `cvfit-extension`, a standard WebExtension for desktop, built and
+  tested on Firefox first, then Chrome and Edge from the same code.
 - API: Bean Validation on all inputs, OpenAPI docs via springdoc-openapi, CORS restricted to
   configured origins, enforced upload size limit, and per-client rate limiting.
 - Accepted inputs: for the match analysis, CV as PDF or DOCX; for tailored CV rewriting (Power my
@@ -182,7 +219,7 @@ them more than no tailoring at all.
 
 - Work follows Spec Kit order: specify → clarify → plan → tasks → implement. Specs describe what
   and why; technology choices belong in the plan.
-- Every plan MUST include a Constitution Check against Principles I–VIII; violations require a
+- Every plan MUST include a Constitution Check against Principles I–IX; violations require a
   written justification in the plan's complexity tracking or a constitution amendment.
 - Implementation proceeds backend first, in phases, with a review point at the end of each phase
   before the next begins.
@@ -202,4 +239,4 @@ them more than no tailoring at all.
 - Compliance is reviewed at each plan's Constitution Check, at each phase review point, and in
   code review.
 
-**Version**: 1.2.0 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-06
+**Version**: 1.3.0 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-25
