@@ -9,7 +9,7 @@ const page = (body: string, title = 'Jobs') => {
   return doc;
 };
 const search = (board: Board, itemType: ItemType = 'AD') =>
-  BOARDS[board].searchUrl({ term: 'java developer', location: 'Cairo', page: 0, itemType });
+  BOARDS[board].searchUrl({ term: 'java developer', location: 'Cairo', days: 0, page: 0, itemType });
 
 const WUZZUF = `<div id="app"><header><a href="/jobs/careers/Other">Other</a></header><div>
   <div class="css-1"><a href="/jobs/careers/Acme-1"><img></a><h2><a href="https://wuzzuf.net/jobs/p/abc-Java-Developer-Acme?o=1&l=sp">Java Developer</a></h2>
@@ -17,6 +17,38 @@ const WUZZUF = `<div id="app"><header><a href="/jobs/careers/Other">Other</a></h
     <div><a href="/a/Java-Jobs">Java</a> · 2 - 4 Yrs of Exp</div><script>secret()</script></div>
   <div class="css-1"><h2><a href="/jobs/p/def-Chef-Hotel">شيف</a></h2><a href="/jobs/careers/Hotel-2">Hotel -</a><div>منذ يومين</div></div>
 </div></div>`;
+
+describe('posting date in the text', () => {
+  const dateIn = (html: string) =>
+    readItems(
+      new DOMParser().parseFromString(`<ul><li><a href="/jobs/p/a-1">Java Developer</a>${html}</li></ul>`, 'text/html'),
+      'https://wuzzuf.net/search/jobs/?q=java', 'WUZZUF', 'AD',
+    )[0].date;
+  it.each([
+    ['<p>Cairo. Posted 3 days ago</p>', 'Posted 3 days ago'], ['<p>30+ days ago</p>', '30+ days ago'], ['<p>2w •</p>', '2w'], ['<p>1mo</p>', '1mo'],
+    ['<p>20 Dec</p>', '20 Dec'], ['<p>December 20 at 5:00 PM</p>', 'December 20'], ['<p>منذ يومين</p>', 'منذ يومين'],
+  ])('finds the date in %s', (html, date) => expect(dateIn(html)).toBe(date));
+  it.each([
+    '<p>6 months contract</p>', '<p>Apply before 20 Jan</p>', '<p>5 days a week</p>', '<p>Salary up to 5M per year</p>',
+    '<p>20 Jan is the deadline</p>', '<p>شركة رائدة منذ 10 سنوات</p>',
+  ])('takes no date from %s', (html) => expect(dateIn(html)).toBeNull());
+});
+
+describe('date range', () => {
+  const at = (board: Board, days: number, itemType: ItemType = 'AD') =>
+    new URL(BOARDS[board].searchUrl({ term: 'java', location: 'Cairo', days, page: 1, itemType })).searchParams;
+  it('uses the search setting of boards that have one', () => {
+    expect(at('WUZZUF', 3).get('filters[post_date][0]')).toBe('within_1_week');
+    expect(at('WUZZUF', 14).get('filters[post_date][0]')).toBe('within_1_month');
+    expect(at('INDEED', 3).get('fromage')).toBe('3');
+    expect(at('LINKEDIN', 7).get('f_TPR')).toBe('r604800');
+  });
+  it('adds nothing for any time, or a range the board does not have', () => {
+    expect([...at('WUZZUF', 0).keys()]).toEqual(['q', 'start']);
+    expect(at('INDEED', 0).has('fromage') || at('INDEED', 30).has('fromage')).toBe(false);
+    expect(at('LINKEDIN', 0).has('f_TPR')).toBe(false);
+  });
+});
 
 describe('ad readers', () => {
   it('reads Wuzzuf cards with details taken from the page', () => {
@@ -125,7 +157,7 @@ describe('boards', () => {
       for (const itemType of BOARDS[board].types) {
         for (const location of ['', 'Dubai']) {
           for (const n of [0, 2]) {
-            const url = BOARDS[board].searchUrl({ term: 'c++ & java/مطور', location, page: n, itemType });
+            const url = BOARDS[board].searchUrl({ term: 'c++ & java/مطور', location, days: 7, page: n, itemType });
             expect(onBoard(board, url)).toBe(true);
             expect(BOARDS[board].readable.test(new URL(url).pathname), url).toBe(true);
           }

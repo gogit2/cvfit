@@ -5,8 +5,23 @@ export const BATCH = 10;
 export const MAX_TEXT = 2000;
 const SKIP = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'SVG', 'svg', 'IFRAME', 'INPUT', 'TEXTAREA', 'SELECT']);
 const INLINE = new Set(['A', 'B', 'BDI', 'EM', 'I', 'MARK', 'SMALL', 'SPAN', 'STRONG', 'U']);
-const DATE_TEXT =
-  /\b(just (?:now|posted)|today|yesterday|(?:posted\s+)?\d+\+?\s*(?:minute|hour|day|week|month|min|hr|[hdwm])s?\s*(?:ago)?|\d{1,2}\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*(?:\s+\d{4})?)\b|منذ[^\n]{1,20}|اليوم|أمس/i;
+const MONTH = '(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*';
+const DATE_END = '(?=\\s*(?:$|[•·,]|at\\b))';
+/**
+ * A posting date in a card's text. Dates decide which jobs are left out, so words from the ad itself must
+ * not match ("6 months contract", "apply before 20 Jan"): it needs "ago", or a line of its own.
+ */
+const DATE_TEXT = new RegExp(
+  [
+    '\\bjust (?:now|posted)\\b',
+    '\\b(?:posted\\s+)?(?:an?|\\d+\\+?)\\s*(?:minute|hour|day|week|month|min|hr|mo|[hdwm])s?\\s+ago\\b',
+    '^\\s*(?:posted\\s+)?(?:today|yesterday)\\b',
+    `^\\s*\\d+\\s?(?:mo|yr|[hdwmy])${DATE_END}`,
+    `^\\s*(?:posted(?:\\s+on)?:?\\s*)?(?:\\d{1,2}\\s+${MONTH}|${MONTH}\\s+\\d{1,2})(?:,?\\s+\\d{4})?${DATE_END}`,
+    '^\\s*(?:منذ[^\\n]{1,20}|اليوم|أمس)',
+  ].join('|'),
+  'im',
+);
 
 /** Readable text of an element, with a line break between blocks. */
 export function textOf(el: Element): string {
