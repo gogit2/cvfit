@@ -1,4 +1,4 @@
-import { Board, FitLabel, ItemType, JobEntry } from './jobs.models';
+import { BOARD_NAMES, Board, FitLabel, ItemType, JobEntry } from './jobs.models';
 
 /** One job as shown in the list, with every place it was found. */
 export interface MergedJob {
@@ -32,6 +32,11 @@ export function mergeJobs(entries: readonly JobEntry[]): MergedJob[] {
     keys.forEach((k) => index.set(k, job));
   }
   return jobs.sort((a, b) => ORDER[a.best.label] - ORDER[b.best.label]);
+}
+
+/** Posts often have no title. */
+export function jobTitle(job: MergedJob): string {
+  return job.best.title ?? `Post on ${BOARD_NAMES[job.best.board]}`;
 }
 
 export function filterJobs(jobs: readonly MergedJob[], f: JobFilter): MergedJob[] {

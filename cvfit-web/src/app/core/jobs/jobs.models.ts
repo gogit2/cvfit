@@ -14,6 +14,13 @@ export const BOARD_NAMES: Record<Board, string> = {
   FACEBOOK: 'Facebook',
 };
 
+export const FIT_NAMES: Record<FitLabel, string> = {
+  STRONG_FIT: 'Strong fit',
+  MAYBE: 'Maybe',
+  NO_FIT: 'No fit',
+  NOT_CHECKED: 'Not checked',
+};
+
 export interface JobSeekerProfile {
   headline: string | null;
   totalYearsExperience: number | null;
