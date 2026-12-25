@@ -1,0 +1,122 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { axe } from 'jest-axe';
+import { of } from 'rxjs';
+
+import { ApiService } from '../../core/api.service';
+import { JobHandoffService } from '../../core/job-handoff.service';
+import { ExtensionBridge } from '../../core/jobs/extension-bridge.service';
+import { JobsApiService } from '../../core/jobs/jobs-api.service';
+import { ExtensionReply, ExtensionRequest, JobStepRequest } from '../../core/jobs/jobs.models';
+import { JobsStore } from '../../core/jobs/jobs.store';
+import { makeFile, makeOptions } from '../../testing/fixtures';
+import { PLAN, foundItem, judged } from '../../testing/jobs-fixtures';
+import { JobsPage } from './jobs.page';
+
+describe('JobsPage', () => {
+  let fixture: ComponentFixture<JobsPage>;
+  let el: HTMLElement;
+  let store: JobsStore;
+  let installed: boolean;
+  let collected: ExtensionReply[];
+  const q = (id: string) => el.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+  const stable = async () => {
+    for (let i = 0; i < 5; i++) await fixture.whenStable();
+  };
+  const click = async (id: string) => {
+    (q(id)!.querySelector<HTMLElement>('input') ?? q(id)!).click();
+    await stable();
+  };
+
+  async function create(options = makeOptions()): Promise<void> {
+    const send = async (r: ExtensionRequest): Promise<ExtensionReply | null> => {
+      if (!installed) return null;
+      if (r.type === 'PING') return { type: 'PONG', version: '1', privateAllowed: true };
+      if (r.type === 'CHECK_ACCESS') return { type: 'ACCESS', allowed: r.boards };
+      if (r.type === 'OPEN') return { type: 'OPENED', deadline: Date.now() + 300_000 };
+      return (r.type === 'COLLECT' && collected.shift()) || { type: 'CLOSED', reason: 'TIME_UP' };
+    };
+    TestBed.configureTestingModule({
+      imports: [JobsPage],
+      providers: [
+        provideRouter([]),
+        { provide: ApiService, useValue: { getOptions: () => of(options) } },
+        { provide: JobsApiService, useValue: { plan: () => of(PLAN), step: (r: JobStepRequest) => of(judged(r, { type: 'SCROLL' })) } },
+        { provide: ExtensionBridge, useValue: { send } },
+      ],
+    });
+    store = TestBed.inject(JobsStore);
+    fixture = TestBed.createComponent(JobsPage);
+    el = fixture.nativeElement;
+    await stable();
+  }
+
+  async function toBoards(): Promise<void> {
+    store.setCvFile(makeFile('cv.pdf'));
+    await click('jobs-consent');
+    await click('jobs-suggest');
+    await click('jobs-to-boards');
+  }
+
+  beforeEach(() => {
+    installed = true;
+    collected = [{ type: 'ITEMS', items: [foundItem('a')], atEnd: false, hasNextPage: true }];
+  });
+  afterEach(() => store.reset());
+
+  it('goes from CV to results and sends a job to Match with the CV', async () => {
+    await create();
+    expect((q('jobs-suggest') as HTMLButtonElement).disabled).toBe(true);
+    expect(await axe(el)).toHaveNoViolations();
+    await toBoards();
+    expect((q('jobs-start') as HTMLButtonElement).disabled).toBe(true);
+    await click('board-WUZZUF');
+    expect(await axe(el)).toHaveNoViolations();
+    await click('jobs-start');
+    expect(q('session-WUZZUF-AD')!.textContent).toContain('1 found');
+    const job = q('job')!;
+    expect(job.textContent).toContain('Strong fit');
+    expect(job.textContent).toContain('We need Java');
+    expect(job.querySelector('a')!.getAttribute('href')).toBe('https://wuzzuf.net/jobs/p/a');
+    expect(await axe(el)).toHaveNoViolations();
+
+    const nav = jest.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    await click('job-match');
+    expect(nav).toHaveBeenCalledWith('/');
+    const handoff = TestBed.inject(JobHandoffService);
+    expect(handoff.takeCv()?.name).toBe('cv.pdf');
+    expect(handoff.take()).toContain('We need Java for a');
+    await click('job-power');
+    expect(nav).toHaveBeenCalledWith('/power');
+    expect(handoff.takeCv()).toBeNull();
+  });
+
+  it('warns before using an account, and shows assisted mode', async () => {
+    await create();
+    await toBoards();
+    await click('board-LINKEDIN');
+    expect(el.textContent).toContain('You search and scroll in the window');
+    const mode = q('mode-LINKEDIN') as HTMLSelectElement;
+    mode.value = 'OWN_ACCOUNT';
+    mode.dispatchEvent(new Event('change'));
+    await stable();
+    expect(q('jobs-problem')!.textContent).toContain('account warning');
+    expect((q('account-LINKEDIN')!.querySelector('input') as HTMLInputElement).checked).toBe(false);
+    await click('account-LINKEDIN');
+    expect((q('jobs-start') as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('gives plain search links when the extension is missing', async () => {
+    installed = false;
+    await create();
+    await toBoards();
+    await click('board-WUZZUF');
+    expect(q('jobs-no-extension')!.querySelectorAll('a')).toHaveLength(2);
+    expect((q('jobs-start') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('explains when no hosted AI is available', async () => {
+    await create(makeOptions().filter((o) => o.kind === 'MANUAL'));
+    expect(q('jobs-no-option')).not.toBeNull();
+  });
+});
