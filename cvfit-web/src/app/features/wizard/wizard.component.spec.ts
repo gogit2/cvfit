@@ -104,7 +104,7 @@ describe('WizardComponent', () => {
   afterEach(() => el.remove());
 
   describe('hero and navigation (US1)', () => {
-    it('shows the hero with tagline, 3 how-it-works steps and Get started (FR-001)', () => {
+    it('shows the hero with tagline, 3 how-it-works steps and the start form (FR-001)', () => {
       expect(q('h1')!.textContent).toContain('Make your CV fit the job');
       expect(el.querySelectorAll('.how-step').length).toBe(3);
       const steps = Array.from(el.querySelectorAll('.how-step h3')).map((h) => h.textContent!.replace(/\s+/g, ' '));
@@ -112,10 +112,26 @@ describe('WizardComponent', () => {
       expect(steps[1]).toContain('Paste the job');
       expect(steps[2]).toContain('Get your fit and intro');
       expect(testId('stepper')).toBeNull();
-      expect(testId('hero-start')!.textContent).toContain('Get started');
+      expect(testId('hero-start')!.textContent).toContain('See my match');
     });
 
-    it('Get started opens the upload step with the stepper', async () => {
+    it('goes straight to the option step when Home already has the CV and job', async () => {
+      await chooseFile(makeFile('cv.pdf'));
+      const job = testId('hero-job') as unknown as HTMLTextAreaElement;
+      job.value = validJobDescription();
+      job.dispatchEvent(new Event('input'));
+      await click(testId('hero-start'));
+      expect(wizard.current()).toBe(WizardStep.OPTION);
+      expect([...wizard.completed()]).toEqual([WizardStep.UPLOAD, WizardStep.JOB]);
+    });
+
+    it('opens the job step when Home has only the CV', async () => {
+      await chooseFile(makeFile('cv.pdf'));
+      await click(testId('hero-start'));
+      expect(wizard.current()).toBe(WizardStep.JOB);
+    });
+
+    it('opens the upload step with the stepper when Home is empty', async () => {
       await click(testId('hero-start'));
       expect(testId('step-upload')).not.toBeNull();
       expect(testId('stepper')).not.toBeNull();

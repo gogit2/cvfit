@@ -2,34 +2,52 @@
   <div class="intro">
     <h1 id="hero-title" class="title">Make your CV fit the job</h1>
     <p class="lead">
-      Upload your CV and a job description to see how well they match, what to improve, and get a
-      short intro you can send to a recruiter.
+      Upload your CV and a job ad. See how well they match, what to improve, and which open jobs fit you.
     </p>
-    <button mat-flat-button type="button" class="start" data-testid="hero-start" (click)="start.emit()">
-      Get started
-      <mat-icon iconPositionEnd aria-hidden="true">arrow_forward</mat-icon>
-    </button>
-    <p class="power-cta">
-      Writing your CV in LaTeX?
-      <a mat-stroked-button routerLink="/power" data-testid="hero-power">
-        <mat-icon aria-hidden="true">bolt</mat-icon>
-        Power my CV (LaTeX)
-      </a>
-    </p>
-    <p class="power-cta">
-      Still looking for a job?
-      <a mat-stroked-button routerLink="/jobs" data-testid="hero-jobs">
-        <mat-icon aria-hidden="true">travel_explore</mat-icon>
-        Find jobs that fit my CV
-      </a>
-    </p>
+  </div>
+
+  <form class="cv-card starter" novalidate (submit)="$event.preventDefault(); start.emit()">
+    <div class="part">
+      <h2 class="part-title">Your CV</h2>
+      <app-upload-dropzone [file]="store.cvFile()" (fileChange)="store.setCvFile($event)" />
+    </div>
+    <div class="part">
+      <label class="part-title" for="hero-job">Job ad</label>
+      <textarea
+        id="hero-job"
+        data-testid="hero-job"
+        placeholder="Paste the full job description here"
+        aria-describedby="hero-job-hint"
+        [value]="store.jobDescription()"
+        (input)="onJobInput($event)"
+      ></textarea>
+      <p id="hero-job-hint" class="hint">At least 100 characters.</p>
+    </div>
+    <div class="actions">
+      <button mat-flat-button type="submit" class="start" data-testid="hero-start">See my match</button>
+      <span class="hint">Your CV is not saved.</span>
+    </div>
+  </form>
+
+  <div class="more">
+    <a class="tile teal" routerLink="/jobs" data-testid="hero-jobs">
+      <strong>Find jobs</strong>
+      <span>Search five job boards and keep the jobs that fit you.</span>
+    </a>
+    <a class="tile sand" routerLink="/power" data-testid="hero-power">
+      <strong>Power my CV</strong>
+      <span>Reword your LaTeX CV for one job. Nothing is made up.</span>
+    </a>
+    <div class="tile">
+      <strong>Write an intro</strong>
+      <span>Every match comes with a short message for the recruiter.</span>
+    </div>
   </div>
 
   <h2 class="how-title">How it works</h2>
   <ol class="how">
     @for (step of steps; track step.title; let i = $index) {
-      <li class="cv-card how-step">
-        <span class="icon-wrap" aria-hidden="true"><mat-icon>{{ step.icon }}</mat-icon></span>
+      <li class="how-step">
         <h3 class="step-title"><span class="step-num">{{ i + 1 }}.</span> {{ step.title }}</h3>
         <p class="step-text">{{ step.text }}</p>
       </li>

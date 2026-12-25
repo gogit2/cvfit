@@ -182,8 +182,14 @@ export class WizardStore {
     });
   }
 
+  /** From Home: opens the first step that still needs something (CV, then job, then option). */
   start(): void {
-    this.open(WizardStep.UPLOAD);
+    for (const step of [WizardStep.UPLOAD, WizardStep.JOB]) {
+      this.open(step);
+      if (!this.validity()[step]) return;
+      this.markPassed(step);
+    }
+    this.open(WizardStep.OPTION);
   }
 
   next(): void {
