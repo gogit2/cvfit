@@ -3,7 +3,7 @@ import { parseRequest } from '../src/bridge/messages';
 
 const open = {
   type: 'OPEN', sessionId: 's1', board: 'WUZZUF', itemType: 'AD', mode: 'INCOGNITO', minutes: 5, automatic: true,
-  terms: ['java'], location: '',
+  terms: ['java'], location: '', days: 7,
 };
 
 describe('parseRequest', () => {
@@ -14,7 +14,13 @@ describe('parseRequest', () => {
     });
   });
 
+  it('treats a missing date range as any time', () => {
+    const { days: _days, ...old } = open;
+    expect(parseRequest(old)).toEqual({ ...open, days: 0 });
+  });
+
   it.each([
+    { ...open, days: 31 }, { ...open, days: -1 }, { ...open, days: 1.5 }, { ...open, days: '7' },
     null, 'PING', { type: 'CLICK' }, { type: 'STEP', sessionId: 's1', step: { type: 'APPLY' } },
     { type: 'STEP', sessionId: 's1', step: { type: 'SEARCH', termIndex: 'java' } }, { type: 'STOP', sessionId: '../x' },
     { ...open, board: 'EVIL' }, { ...open, board: 'toString' }, { ...open, minutes: 31 }, { ...open, minutes: NaN },

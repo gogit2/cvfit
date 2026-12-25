@@ -11,7 +11,7 @@ per request. Both sides check the origin, version and shape, and ignore anything
 | PING | none | Returns the extension version and whether private windows are allowed |
 | OPEN_SETUP | none | Opens the extension's page where the user allows boards one by one |
 | CHECK_ACCESS | boards | Returns which board sites the user has allowed |
-| OPEN | sessionId, board, itemType, mode, minutes, automatic, terms (1 to 6), location | Opens one window on the first search and sets the deadline |
+| OPEN | sessionId, board, itemType, mode, minutes, automatic, terms (1 to 6), location, days (0 to 30; 0 or missing is any time) | Opens one window on the first search and sets the deadline |
 | COLLECT | sessionId | Reads new visible items without any page action (first read, after a pause, assisted mode) |
 | STEP | sessionId, step (AgentStep) | Runs one allowed step (automatic mode only) |
 | STOP | sessionId | Closes that window |

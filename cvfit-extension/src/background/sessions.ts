@@ -49,7 +49,7 @@ export class Sessions {
     if (r.mode === 'INCOGNITO' && !(await this.b.privateAllowed())) return { type: 'ERROR', reason: 'NO_PRIVATE_ACCESS' };
     if (!(await this.b.siteAllowed(BOARDS[r.board].host))) return { type: 'ERROR', reason: 'NO_SITE_ACCESS' };
     if ((await this.b.load())[r.sessionId]) return { type: 'ERROR', reason: 'BAD_REQUEST' };
-    const url = BOARDS[r.board].searchUrl({ term: r.terms[0], location: r.location, page: 0, itemType: r.itemType });
+    const url = BOARDS[r.board].searchUrl({ term: r.terms[0], location: r.location, days: r.days, page: 0, itemType: r.itemType });
     const { windowId, tabId } = await this.b.openWindow(url, r.mode === 'INCOGNITO');
     const now = this.b.now();
     const deadline = now + r.minutes * 60_000;
@@ -120,7 +120,7 @@ export class Sessions {
   }
 
   private async goTo(s: Session, term: number, page: number): Promise<Reply> {
-    await this.b.go(s.tabId, BOARDS[s.board].searchUrl({ term: s.terms[term], location: s.location, page, itemType: s.itemType }));
+    await this.b.go(s.tabId, BOARDS[s.board].searchUrl({ term: s.terms[term], location: s.location, days: s.days, page, itemType: s.itemType }));
     await this.patch(s.sessionId, { term, page });
     return this.read({ ...s, term, page }, 'collect');
   }

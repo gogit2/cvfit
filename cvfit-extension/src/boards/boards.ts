@@ -3,6 +3,8 @@ import { Board, ItemType } from '../types';
 export interface SearchQuery {
   term: string;
   location: string;
+  /** Posted in the last N days; 0 is any time. Boards without such a search return everything; CVFit checks dates again. */
+  days: number;
   /** 0-based result page. */
   page: number;
   itemType: ItemType;
@@ -25,6 +27,14 @@ export interface BoardRules {
 }
 
 const enc = encodeURIComponent;
+
+/** Wuzzuf has fixed periods: the smallest one that covers the range. */
+const wuzzufDate = (days: number): string =>
+  days ? `&${enc('filters[post_date][0]')}=${days <= 7 ? 'within_1_week' : 'within_1_month'}` : '';
+/** Indeed's longest period is 14 days. */
+const indeedDate = (days: number): string => (days && days <= 14 ? `&fromage=${days}` : '');
+const linkedInDate = (days: number): string => (days ? `&f_TPR=r${days * 86_400}` : '');
+
 const clean = (url: URL): string => `${url.origin}${url.pathname}`;
 const slug = (s: string): string =>
   s.toLowerCase().trim().replace(/[^\p{L}\p{N}+#.]+/gu, '-').replace(/^-+|-+$/g, '');
@@ -47,7 +57,7 @@ export const BOARDS: Record<Board, BoardRules> = {
     host: 'wuzzuf.net',
     types: ['AD'],
     paged: true,
-    searchUrl: (q) => `https://wuzzuf.net/search/jobs/?q=${enc(q.term)}${q.page ? `&start=${q.page}` : ''}`,
+    searchUrl: (q) => `https://wuzzuf.net/search/jobs/?q=${enc(q.term)}${wuzzufDate(q.days)}${q.page ? `&start=${q.page}` : ''}`,
     readable: /^\/(search\/jobs|a\/|jobs\/p\/|internship\/)/,
     itemId: (u) => u.pathname.match(/^\/(?:jobs\/p|internship)\/([^/]+)/)?.[1] ?? null,
     itemUrl: (_id, u) => clean(u),
@@ -59,7 +69,7 @@ export const BOARDS: Record<Board, BoardRules> = {
     paged: true,
     searchUrl: (q) => {
       const site = INDEED_SITES.find(([re]) => re.test(q.location))?.[1] ?? 'www';
-      return `https://${site}.indeed.com/jobs?q=${enc(q.term)}&l=${enc(q.location)}${q.page ? `&start=${q.page * 10}` : ''}`;
+      return `https://${site}.indeed.com/jobs?q=${enc(q.term)}&l=${enc(q.location)}${indeedDate(q.days)}${q.page ? `&start=${q.page * 10}` : ''}`;
     },
     readable: /^\/(jobs|q-|viewjob|rc\/clk|m\/)/,
     itemId: (u) => (/^\/(rc\/clk|viewjob|pagead\/clk|company\/)/.test(u.pathname) ? u.searchParams.get('jk') : null),
@@ -84,7 +94,7 @@ export const BOARDS: Record<Board, BoardRules> = {
     searchUrl: (q) =>
       q.itemType === 'POST'
         ? `https://www.linkedin.com/search/results/content/?keywords=${enc(`hiring ${q.term} ${q.location}`.trim())}`
-        : `https://www.linkedin.com/jobs/search/?keywords=${enc(q.term)}&location=${enc(q.location)}${q.page ? `&start=${q.page * 25}` : ''}`,
+        : `https://www.linkedin.com/jobs/search/?keywords=${enc(q.term)}&location=${enc(q.location)}${linkedInDate(q.days)}${q.page ? `&start=${q.page * 25}` : ''}`,
     readable: /^\/(jobs\/(search|view|collections)|jobs\/[^/]*-jobs|search\/results\/content|feed\/update)/,
     itemId: (u, type) =>
       type === 'POST'

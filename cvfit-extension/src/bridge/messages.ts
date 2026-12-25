@@ -23,7 +23,7 @@ export function parseRequest(raw: unknown): PageRequest | null {
       return isId(m['sessionId']) && step ? { type: 'STEP', sessionId: m['sessionId'], step } : null;
     }
     case 'OPEN': {
-      const { sessionId, board, itemType, mode, minutes, automatic, terms, location } = m;
+      const { sessionId, board, itemType, mode, minutes, automatic, terms, location, days = 0 } = m;
       if (
         !isId(sessionId) ||
         !isBoard(board) ||
@@ -37,11 +37,13 @@ export function parseRequest(raw: unknown): PageRequest | null {
         terms.length < 1 ||
         terms.length > 6 ||
         !terms.every((t) => isText(t, 80) && t.trim().length >= 2) ||
-        !isText(location, 100)
+        !isText(location, 100) ||
+        !Number.isInteger(days) ||
+        !((days as number) >= 0 && (days as number) <= 30)
       ) {
         return null;
       }
-      return { type: 'OPEN', sessionId, board, itemType, mode, minutes, automatic, terms: [...terms], location };
+      return { type: 'OPEN', sessionId, board, itemType, mode, minutes, automatic, terms: [...terms], location, days: days as number };
     }
     default:
       return null;

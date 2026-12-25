@@ -33,6 +33,8 @@ export interface OpenRequest {
   automatic: boolean;
   terms: string[];
   location: string;
+  /** Only jobs posted in the last N days; 0 is any time. */
+  days: number;
 }
 
 export type PauseReason = 'LOGIN' | 'CAPTCHA' | 'BLOCKED' | 'LEFT_BOARD';

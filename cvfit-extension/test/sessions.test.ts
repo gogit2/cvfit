@@ -55,7 +55,7 @@ class FakeBrowser implements Browser {
 
 const request = (over: Partial<OpenRequest> = {}): OpenRequest => ({
   sessionId: 's1', board: 'WUZZUF', itemType: 'AD', mode: 'INCOGNITO', minutes: 1, automatic: true,
-  terms: ['java', 'backend'], location: 'Cairo', ...over,
+  terms: ['java', 'backend'], location: 'Cairo', days: 0, ...over,
 });
 
 describe('Sessions', () => {
@@ -74,6 +74,14 @@ describe('Sessions', () => {
     await s.collect(PAGE, 's1');
     expect(b.commands[1]).toMatchObject({ cmd: 'collect', seen: ['a'] });
     expect(JSON.stringify(b.stored)).not.toContain('SECRET JOB TEXT');
+  });
+
+  it('keeps the date range on every search page', async () => {
+    await s.open(PAGE, request({ days: 7 }));
+    await s.step(PAGE, 's1', { type: 'NEXT_PAGE' });
+    await s.step(PAGE, 's1', { type: 'SEARCH', termIndex: 1 });
+    expect(b.visited).toHaveLength(3);
+    expect(b.visited.every((u) => u.includes('within_1_week'))).toBe(true);
   });
 
   it('refuses to open without private or site access', async () => {
