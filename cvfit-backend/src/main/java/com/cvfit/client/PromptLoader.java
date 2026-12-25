@@ -20,7 +20,8 @@ import org.springframework.stereotype.Component;
 public class PromptLoader {
 
     public static final List<String> PROMPT_IDS = List.of("extract-v1", "match-v1", "intro-v1", "manual-v1", "manual-intro-v1",
-            "power-extract-v1", "power-rewrite-v1", "power-manual-v1");
+            "power-extract-v1", "power-rewrite-v1", "power-manual-v1",
+            "job-plan-v1", "job-step-v1");
 
     private static final Pattern PLACEHOLDER = Pattern.compile("\\{\\{([a-zA-Z0-9_]+)}}");
     private static final String SYSTEM_HEADER = "## System";
