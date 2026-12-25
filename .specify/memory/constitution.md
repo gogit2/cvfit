@@ -54,8 +54,12 @@ is the product's core value and trust boundary.
 - CV content, job description content, and AI prompts/responses containing them MUST NOT appear
   in logs, metrics, traces, error messages, or exception reports. Logs MAY contain request IDs,
   sizes, durations, status codes, and error categories only.
-- Data sent to an AI provider MUST be limited to what the feature needs; secrets (e.g., API
-  keys) MUST come from environment variables and never be committed or logged.
+- Data sent to an AI provider MUST be limited to what the feature needs; server secrets
+  MUST come from environment variables and never be committed or logged.
+- Hosted AI providers run on the user's own API key. The browser sends it to the backend with each AI
+  request; the backend MUST use it for that request only and MUST NOT store it, log it or put it in
+  an error. The browser MUST keep it in memory only, unless the user chooses to have it remembered
+  on their device.
 - Before each analysis the UI MUST tell users that their CV is processed transiently and MUST
   name the provider that will receive it (or state that it stays on the CVFit server for a local
   model).
@@ -101,8 +105,8 @@ results consistent and testable.
   into structured JSON; (2) match and generate from that structured JSON only.
 - Job search MAY instead use a bounded loop: each AI call receives the structured CV profile and a
   small batch of collected job text, and returns fit labels and one next step from a fixed list.
-  Application code MUST validate the step and enforce time, step and rate limits. AI keys MUST stay
-  on the backend and never ship in the web app or the extension.
+  Application code MUST validate the step and enforce time, step and rate limits. The user's AI
+  key MUST NOT be given to the extension, and CVFit's own secrets never ship in the web app.
 - A manual "bring your own LLM" mode MAY be offered: CVFit generates a single combined prompt the
   user runs in any LLM (including opening it in Claude on their own plan) and the user pastes the
   JSON answer back. The pasted answer is untrusted input: it MUST pass the same schema validation,
@@ -205,8 +209,8 @@ or hidden action can harm them directly.
 - Frontend: Angular (current stable) project `cvfit-web`, standalone components, signals,
   Angular Material. English and Arabic output MUST render correctly, including RTL for Arabic.
 - AI: providers behind the `AiClient` interface, called via WebClient (or Spring AI): Claude
-  API, local Ollama server, Google Gemini; each enabled, keyed and configured via environment
-  variables. Manual mode needs no server-side provider.
+  API, local Ollama server, Google Gemini; each enabled and configured via environment
+  variables, with hosted providers keyed by the user (Principle II). Manual mode needs no server-side provider.
 - Browser extension: project `cvfit-extension`, a standard WebExtension for desktop, built and
   tested on Firefox first, then Chrome and Edge from the same code.
 - API: Bean Validation on all inputs, OpenAPI docs via springdoc-openapi, CORS restricted to
@@ -239,4 +243,4 @@ or hidden action can harm them directly.
 - Compliance is reviewed at each plan's Constitution Check, at each phase review point, and in
   code review.
 
-**Version**: 1.3.0 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-25
+**Version**: 1.4.0 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-25
