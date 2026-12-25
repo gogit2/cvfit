@@ -69,7 +69,7 @@ cvfit:
     model: ${CVFIT_JOBS_AI_MODEL:claude-haiku-5-5}
     ai-timeout-seconds: ${CVFIT_JOBS_AI_TIMEOUT_SECONDS:30}
     boards: ${CVFIT_JOBS_BOARDS:wuzzuf,indeed,naukrigulf,linkedin,facebook}
-    auto-boards: ${CVFIT_JOBS_AUTO_BOARDS:wuzzuf,indeed,naukrigulf}
+    auto-boards: ${CVFIT_JOBS_AUTO_BOARDS:wuzzuf,indeed,naukrigulf,facebook}
 
 management:
   endpoints:

@@ -10,5 +10,5 @@ public record JobSearchProperties(
         @DefaultValue("claude-haiku-5-5") String model,
         @DefaultValue("30") int aiTimeoutSeconds,
         @DefaultValue({"wuzzuf", "indeed", "naukrigulf", "linkedin", "facebook"}) List<String> boards,
-        @DefaultValue({"wuzzuf", "indeed", "naukrigulf"}) List<String> autoBoards) {
+        @DefaultValue({"wuzzuf", "indeed", "naukrigulf", "facebook"}) List<String> autoBoards) {
 }
