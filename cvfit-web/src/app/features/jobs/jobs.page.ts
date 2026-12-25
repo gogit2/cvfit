@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, inject, linkedSignal, signal } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -41,6 +41,13 @@ const LABELS: Record<FitLabel, string> = {
   NOT_CHECKED: 'Not checked',
 };
 
+const WHY_TITLES: Record<FitLabel, string> = {
+  STRONG_FIT: 'Why it fits you',
+  MAYBE: 'Why it might fit you',
+  NO_FIT: "Why it doesn't fit you",
+  NOT_CHECKED: 'Not checked',
+};
+
 /** Route /jobs — find jobs that fit the CV (spec 005). */
 @Component({
   selector: 'app-jobs-page',
@@ -59,7 +66,7 @@ const LABELS: Record<FitLabel, string> = {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './jobs.page.html',
-  styleUrls: ['../wizard/step.scss', './jobs.page.scss'],
+  styleUrls: ['../wizard/step.scss', './jobs.page.scss', './jobs-inbox.scss'],
 })
 export class JobsPage {
   protected readonly store = inject(JobsStore);
@@ -72,7 +79,7 @@ export class JobsPage {
   protected readonly titles = TITLES;
   protected readonly names = BOARD_NAMES;
   protected readonly labels = LABELS;
-  protected readonly fitLabels = Object.keys(LABELS) as FitLabel[];
+  protected readonly whyTitles = WHY_TITLES;
   protected readonly contactNote = CONTACT_DETAILS_NOTE;
   protected readonly maxTerms = MAX_TERMS;
 
@@ -81,7 +88,8 @@ export class JobsPage {
   readonly boardFilter = signal<Board | null>(null);
   readonly typeFilter = signal<ItemType | null>(null);
   readonly labelFilter = signal<FitLabel | null>(null);
-  readonly showNoFit = signal(false);
+  /** Phones show either the list or one job. */
+  readonly reading = signal(false);
 
   readonly steps: StepperItem[] = Object.values(JobsStep).map((id) => ({ id, title: TITLES[id] }));
   readonly reachable = computed(() => {
@@ -102,10 +110,29 @@ export class JobsPage {
       board: this.boardFilter(),
       type: this.typeFilter(),
       label: this.labelFilter(),
-      showNoFit: this.showNoFit(),
+      showNoFit: false,
     }),
   );
-  readonly noFitCount = computed(() => this.merged().filter((j) => j.best.label === 'NO_FIT').length);
+  /** Fit filters that have jobs. "All" leaves out the no-fit jobs, which have their own button. */
+  readonly fitChips = computed(() => {
+    const jobs = this.merged();
+    const count = (l: FitLabel) => jobs.filter((j) => j.best.label === l).length;
+    const all: { label: FitLabel | null; text: string; count: number }[] = [
+      { label: null, text: 'All', count: jobs.length - count('NO_FIT') },
+    ];
+    for (const label of Object.keys(LABELS) as FitLabel[]) {
+      if (count(label) || this.labelFilter() === label) all.push({ label, text: LABELS[label], count: count(label) });
+    }
+    return all;
+  });
+  /** Stays on the job being read while new jobs arrive and reorder the list. */
+  private readonly selectedKey = linkedSignal<MergedJob[], string | null>({
+    source: this.shown,
+    computation: (jobs, previous) =>
+      jobs.find((j) => j.key === previous?.value)?.key ?? jobs[0]?.key ?? null,
+  });
+  readonly selected = computed(() => this.shown().find((j) => j.key === this.selectedKey()) ?? null);
+  readonly foundTypes = computed(() => [...new Set(this.store.entries().map((e) => e.type))]);
   readonly foundBoards = computed(() => [...new Set(this.store.entries().map((e) => e.board))]);
   readonly consentText = computed(() => consentTextFor(this.store.selectedOption()));
   readonly trainingLabel = computed(() => {
@@ -141,7 +168,7 @@ export class JobsPage {
   protected goTo(id: string): void {
     this.current.set(id as JobsStep);
     // Screen readers start at the new step.
-    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>('.step-heading')?.focus(), { injector: this.injector });
+    this.focus('.step-heading');
   }
 
   protected onOption(id: AnalysisOptionId): void {
@@ -184,6 +211,25 @@ export class JobsPage {
     return `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} left`;
   }
 
+  protected titleOf(job: MergedJob): string {
+    return job.best.title ?? `Post on ${BOARD_NAMES[job.best.board]}`;
+  }
+
+  protected whereOf(job: MergedJob): string {
+    return [job.best.company, job.best.place].filter(Boolean).join(', ');
+  }
+
+  protected open(job: MergedJob): void {
+    this.selectedKey.set(job.key);
+    this.reading.set(true);
+    this.focus('#job-title');
+  }
+
+  protected backToList(): void {
+    this.reading.set(false);
+    this.focus('.job[aria-current]');
+  }
+
   protected otherSources(job: MergedJob) {
     return job.sources.filter((s) => s !== job.best && s.url !== job.best.url);
   }
@@ -200,7 +246,15 @@ export class JobsPage {
 
   protected newSearch(): void {
     this.store.reset();
+    this.boardFilter.set(null);
+    this.typeFilter.set(null);
+    this.labelFilter.set(null);
+    this.reading.set(false);
     this.goTo(JobsStep.CV);
+  }
+
+  private focus(selector: string): void {
+    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus(), { injector: this.injector });
   }
 
   private jobText(job: MergedJob): string {

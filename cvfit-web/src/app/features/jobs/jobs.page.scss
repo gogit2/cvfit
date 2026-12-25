@@ -1,7 +1,8 @@
 :host { display: block; }
 
 .jobs {
-  max-width: 960px;
+  width: 100%;
+  max-width: 892px;
   margin: 0 auto;
   padding: var(--cv-space-4);
   display: flex;
@@ -9,7 +10,8 @@
   gap: var(--cv-space-5);
 }
 
-.jobs-title { margin: 0 0 var(--cv-space-2); font: var(--mat-sys-headline-medium); font-weight: 700; }
+.wide { max-width: 1280px; }
+.jobs-title { margin: 0 0 var(--cv-space-2); font: var(--mat-sys-headline-medium); font-weight: 800; }
 .jobs-lead { margin: 0; color: var(--mat-sys-on-surface-variant); }
 
 .step { display: flex; flex-direction: column; gap: var(--cv-space-4); min-width: 0; }
@@ -28,7 +30,7 @@
   mat-icon { flex: none; color: var(--mat-sys-primary); }
 }
 
-ul.chips, ul.sessions, ul.results { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--cv-space-3); }
+ul.chips, ul.sessions { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--cv-space-3); }
 
 .chip {
   display: flex;
@@ -60,7 +62,7 @@ ul.chips, ul.sessions, ul.results { list-style: none; margin: 0; padding: 0; dis
     min-width: 140px;
     padding: 0 var(--cv-space-3);
     color: var(--mat-sys-on-surface);
-    background: var(--cv-surface-solid);
+    background: var(--cv-surface);
     border: 1px solid var(--cv-border-strong);
     border-radius: var(--cv-radius-control);
   }
@@ -70,25 +72,15 @@ ul.chips, ul.sessions, ul.results { list-style: none; margin: 0; padding: 0; dis
 .help h3 { margin: 0; }
 .help a { overflow-wrap: anywhere; }
 
-.session { flex: 1 1 260px; p { margin: var(--cv-space-2) 0; } }
-
-.job {
-  width: 100%;
+.session {
+  flex: 1 1 260px;
   display: flex;
   flex-direction: column;
-  gap: var(--cv-space-3);
-  overflow-wrap: anywhere;
-  h3, p { margin: 0; }
-  blockquote { margin: 0; padding-inline-start: var(--cv-space-3); border-inline-start: 3px solid var(--cv-border-strong); }
+  gap: var(--cv-space-1);
+  padding: var(--cv-space-3) var(--cv-space-4);
+  border-radius: 12px;
+  background: var(--cv-surface);
 }
-
-.preview { white-space: pre-line; max-height: 320px; overflow: auto; }
-summary { min-height: var(--cv-touch-target); display: flex; align-items: center; cursor: pointer; }
-
-.fit { font-weight: 600; }
-.fit-STRONG_FIT { color: var(--cv-band-high); }
-.fit-MAYBE { color: var(--cv-band-medium); }
-.fit-NO_FIT { color: var(--cv-band-low); }
 
 @media (max-width: 599.98px) {
   .jobs { padding: var(--cv-space-3); }

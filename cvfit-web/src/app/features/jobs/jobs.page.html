@@ -1,5 +1,5 @@
-<div class="jobs">
-  <header class="jobs-header">
+<div class="jobs" [class.wide]="current() === Step.RESULTS">
+  <header class="jobs-header" [class.visually-hidden]="current() === Step.RESULTS">
     <h1 class="jobs-title">Find jobs that fit my CV</h1>
     <p class="jobs-lead">
       CVFit opens the job boards you choose, reads the jobs that appear, and shows you the ones that fit. It never
@@ -218,101 +218,128 @@
 
         <ul class="sessions" aria-label="Job boards">
           @for (s of store.sessions(); track s.id) {
-            <li class="cv-card session" [attr.data-testid]="'session-' + s.board + '-' + s.itemType">
+            <li class="session" [attr.data-testid]="'session-' + s.board + '-' + s.itemType">
               <div class="row between">
                 <strong>{{ names[s.board] }} {{ s.itemType === 'AD' ? 'job ads' : 'posts' }}</strong>
-                <span>{{ timeLeft(s) }}</span>
+                <span class="hint">{{ s.count }} found{{ timeLeft(s) ? ', ' + timeLeft(s) : '' }}</span>
               </div>
-              <p>{{ s.count }} found</p>
-              <p [attr.role]="s.status === 'PAUSED' ? 'alert' : 'status'">{{ s.message }}</p>
+              <p class="hint" [attr.role]="s.status === 'PAUSED' ? 'alert' : 'status'">{{ s.message }}</p>
               @if (s.status === 'RUNNING' || s.status === 'OPENING') {
                 <mat-progress-bar mode="indeterminate" [attr.aria-label]="'Searching ' + names[s.board]" />
               }
-              <div class="row">
-                @if (s.status === 'PAUSED') {
-                  <button mat-flat-button type="button" (click)="store.resume(s.id)">Continue</button>
-                }
-                @if (s.status !== 'DONE' && s.status !== 'FAILED') {
+              @if (s.status !== 'DONE' && s.status !== 'FAILED') {
+                <div class="row">
+                  @if (s.status === 'PAUSED') {
+                    <button mat-flat-button type="button" (click)="store.resume(s.id)">Continue</button>
+                  }
                   <button mat-button type="button" [attr.aria-label]="'Stop ' + names[s.board]" (click)="store.stop(s.id)">Stop</button>
-                }
-              </div>
+                </div>
+              }
             </li>
           }
         </ul>
 
         @if (merged().length) {
-          <div class="row filters" role="group" aria-label="Filters">
-            <label class="field">
-              Board
-              <select data-testid="filter-board" (change)="boardFilter.set($any(value($event)) || null)">
-                <option value="">All</option>
-                @for (b of foundBoards(); track b) {
-                  <option [value]="b">{{ names[b] }}</option>
+          <div class="inbox" [class.reading]="reading()">
+            <div class="list-pane">
+              <div class="fits" role="group" aria-label="Filter by fit">
+                @for (f of fitChips(); track f.label) {
+                  <button
+                    type="button"
+                    class="chip-button"
+                    [attr.data-testid]="'fit-' + (f.label ?? 'ALL')"
+                    [attr.aria-pressed]="labelFilter() === f.label"
+                    (click)="labelFilter.set(f.label)"
+                  >
+                    {{ f.text }} {{ f.count }}
+                  </button>
                 }
-              </select>
-            </label>
-            <label class="field">
-              Type
-              <select (change)="typeFilter.set($any(value($event)) || null)">
-                <option value="">All</option>
-                <option value="AD">Job ads</option>
-                <option value="POST">Posts</option>
-              </select>
-            </label>
-            <label class="field">
-              Fit
-              <select data-testid="filter-fit" (change)="labelFilter.set($any(value($event)) || null)">
-                <option value="">All</option>
-                @for (l of fitLabels; track l) {
-                  <option [value]="l">{{ labels[l] }}</option>
+              </div>
+              @if (foundBoards().length > 1 || foundTypes().length > 1) {
+                <div class="row filters" role="group" aria-label="More filters">
+                  @if (foundBoards().length > 1) {
+                    <label class="field">
+                      Board
+                      <select data-testid="filter-board" (change)="boardFilter.set($any(value($event)) || null)">
+                        <option value="">All</option>
+                        @for (b of foundBoards(); track b) {
+                          <option [value]="b">{{ names[b] }}</option>
+                        }
+                      </select>
+                    </label>
+                  }
+                  @if (foundTypes().length > 1) {
+                    <label class="field">
+                      Type
+                      <select (change)="typeFilter.set($any(value($event)) || null)">
+                        <option value="">All</option>
+                        <option value="AD">Job ads</option>
+                        <option value="POST">Posts</option>
+                      </select>
+                    </label>
+                  }
+                </div>
+              }
+              <p role="status" class="visually-hidden">{{ shown().length }} of {{ merged().length }} jobs shown</p>
+              <ul class="results" aria-label="Jobs found">
+                @for (job of shown(); track job.key) {
+                  <li>
+                    <button
+                      type="button"
+                      class="job"
+                      data-testid="job"
+                      [attr.aria-current]="job.key === selected()?.key ? 'true' : null"
+                      (click)="open(job)"
+                    >
+                      <span class="job-top">
+                        <strong dir="auto">{{ titleOf(job) }}</strong>
+                        <span [class]="'fit fit-' + job.best.label">{{ labels[job.best.label] }}</span>
+                      </span>
+                      @if (whereOf(job); as where) {
+                        <span class="hint" dir="auto">{{ where }}</span>
+                      }
+                      <span class="hint">{{ names[job.best.board] }}{{ job.best.date ? ', ' + job.best.date : '' }}</span>
+                    </button>
+                  </li>
+                } @empty {
+                  <li class="none">No jobs match this filter.</li>
                 }
-              </select>
-            </label>
-            @if (noFitCount()) {
-              <mat-checkbox data-testid="show-no-fit" [checked]="showNoFit()" (change)="showNoFit.set($event.checked)">
-                Show no fit ({{ noFitCount() }})
-              </mat-checkbox>
-            }
+              </ul>
+            </div>
+
+            <div class="detail-pane">
+              @if (selected(); as job) {
+                <article class="cv-card detail" data-testid="job-detail" aria-labelledby="job-title">
+                  <button mat-button type="button" class="back-to-list" (click)="backToList()">Back to the list</button>
+                  <h3 id="job-title" tabindex="-1" dir="auto">{{ titleOf(job) }}</h3>
+                  <p class="hint" dir="auto">
+                    {{ whereOf(job) ? whereOf(job) + '. ' : '' }}{{ names[job.best.board] }}{{ job.best.date ? ', ' + job.best.date : '' }}
+                  </p>
+                  <div class="why" [class.plain]="job.best.label !== 'STRONG_FIT' && job.best.label !== 'MAYBE'">
+                    <strong>{{ whyTitles[job.best.label] }}</strong>
+                    <p>{{ job.best.reason }}</p>
+                    @if (job.best.quote) {
+                      <p dir="auto">From the ad: “{{ job.best.quote }}”</p>
+                    }
+                  </div>
+                  <p class="preview" dir="auto">{{ job.best.text }}</p>
+                  <div class="row">
+                    <button mat-flat-button type="button" data-testid="job-match" (click)="match(job)">Match my CV</button>
+                    <a mat-stroked-button [href]="job.best.url" target="_blank" rel="noopener noreferrer">
+                      Open on {{ names[job.best.board] }}
+                    </a>
+                    <button mat-stroked-button type="button" data-testid="job-power" (click)="power(job)">Power my CV</button>
+                  </div>
+                  @for (other of otherSources(job); track other.url) {
+                    <a [href]="other.url" target="_blank" rel="noopener noreferrer">Also on {{ names[other.board] }}</a>
+                  }
+                </article>
+              }
+            </div>
           </div>
-        }
-
-        <p role="status" class="hint">{{ shown().length }} of {{ merged().length }} jobs shown</p>
-        <ul class="results" aria-label="Jobs found">
-          @for (job of shown(); track job.key) {
-            <li class="cv-card job" data-testid="job">
-              <div class="row between">
-                <h3 dir="auto">{{ job.best.title ?? 'Post on ' + names[job.best.board] }}</h3>
-                <span class="fit" [class]="'fit fit-' + job.best.label">{{ labels[job.best.label] }}</span>
-              </div>
-              <p class="hint" dir="auto">
-                {{ names[job.best.board] }}
-                @if (job.best.company) { · {{ job.best.company }} }
-                @if (job.best.place) { · {{ job.best.place }} }
-                @if (job.best.date) { · {{ job.best.date }} }
-              </p>
-              <p>{{ job.best.reason }}</p>
-              @if (job.best.quote) {
-                <blockquote dir="auto">{{ job.best.quote }}</blockquote>
-              }
-              <details>
-                <summary>Preview</summary>
-                <p class="preview" dir="auto">{{ job.best.text }}</p>
-              </details>
-              <div class="row">
-                <a mat-flat-button [href]="job.best.url" target="_blank" rel="noopener noreferrer">
-                  Open on {{ names[job.best.board] }}
-                </a>
-                <button mat-stroked-button type="button" data-testid="job-match" (click)="match(job)">Match my CV</button>
-                <button mat-stroked-button type="button" data-testid="job-power" (click)="power(job)">Power my CV</button>
-              </div>
-              @for (other of otherSources(job); track other.url) {
-                <a class="hint" [href]="other.url" target="_blank" rel="noopener noreferrer">Also on {{ names[other.board] }}</a>
-              }
-            </li>
-          }
-        </ul>
-        @if (merged().length) {
           <p class="hint">Results are cleared when you refresh or close this page.</p>
+        } @else {
+          <p class="cv-card">{{ store.running() ? 'Jobs will appear here as CVFit finds them.' : 'No jobs were found this time. Try other search words or another board.' }}</p>
         }
       </section>
     }

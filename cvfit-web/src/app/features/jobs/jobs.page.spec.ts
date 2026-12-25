@@ -76,8 +76,11 @@ describe('JobsPage', () => {
     expect(q('session-WUZZUF-AD')!.textContent).toContain('1 found');
     const job = q('job')!;
     expect(job.textContent).toContain('Strong fit');
-    expect(job.textContent).toContain('We need Java');
-    expect(job.querySelector('a')!.getAttribute('href')).toBe('https://wuzzuf.net/jobs/p/a');
+    expect(job.getAttribute('aria-current')).toBe('true');
+    const detail = q('job-detail')!;
+    expect(detail.textContent).toContain('Why it fits you');
+    expect(detail.textContent).toContain('We need Java');
+    expect(detail.querySelector('a')!.getAttribute('href')).toBe('https://wuzzuf.net/jobs/p/a');
     expect(await axe(el)).toHaveNoViolations();
 
     const nav = jest.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
@@ -89,6 +92,24 @@ describe('JobsPage', () => {
     await click('job-power');
     expect(nav).toHaveBeenCalledWith('/power');
     expect(handoff.takeCv()).toBeNull();
+  });
+
+  it('keeps the open job while more jobs arrive, and filters by fit', async () => {
+    collected = [{ type: 'ITEMS', items: [foundItem('a'), foundItem('b')], atEnd: false, hasNextPage: true }];
+    await create();
+    await toBoards();
+    await click('board-WUZZUF');
+    await click('jobs-start');
+    const jobs = () => [...el.querySelectorAll<HTMLElement>('[data-testid="job"]')];
+    jobs()[1].click();
+    await stable();
+    expect(q('job-detail')!.querySelector('h3')!.textContent).toBe('Job b');
+    expect(jobs()[1].getAttribute('aria-current')).toBe('true');
+    expect(q('fit-ALL')!.textContent).toContain('All 2');
+    expect(q('fit-NO_FIT')).toBeNull();
+    await click('fit-STRONG_FIT');
+    expect(jobs()).toHaveLength(2);
+    expect(q('job-detail')!.querySelector('h3')!.textContent).toBe('Job b');
   });
 
   it('warns before using an account, and shows assisted mode', async () => {
