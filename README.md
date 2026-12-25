@@ -47,20 +47,20 @@ CV or job description content. See the [constitution](.specify/memory/constituti
 
 - JDK 21 and Maven 3.9+ (3.8.x also works)
 - Node.js 22.22+ (or 24.15+) and npm
-- A Claude API key, only to run the real app or the live AI benchmark — automated tests never
-  call the AI
+- Your own Claude or Gemini API key, only to use those options in the app or run the live AI benchmark;
+  automated tests never call the AI
 
 ## Configuration (environment variables)
 
-Copy `cvfit-backend/.env.example` to `cvfit-backend/.env` (git-ignored) and fill in your key; the
-backend loads it on startup. Variables set in your shell take precedence.
+Copy `cvfit-backend/.env.example` to `cvfit-backend/.env` (git-ignored); the backend
+loads it on startup. It holds no AI keys: each user enters their own Claude or Gemini key in the app.
+Variables set in your shell take precedence.
 
 | Variable | Purpose | Default |
 |---|---|---|
 | `CVFIT_AI_PROVIDER` | `claude` (hosted) or `ollama` (local, free; CVs stay on this machine) | `claude` |
 | `CVFIT_OLLAMA_MODEL` | Local model when provider is `ollama` | `qwen2.5:7b-instruct` |
 | `CVFIT_OLLAMA_BASE_URL` | Ollama server | `http://localhost:11434` |
-| `ANTHROPIC_API_KEY` | AI provider key — never commit or log it | (none; analyses return 503 without it) |
 | `CVFIT_AI_MODEL` | Claude model ID | `claude-sonnet-5-5` |
 | `CVFIT_AI_EFFORT` | How much Claude thinks (`low`, `medium`, `high`; higher is slower). Empty for older models without it | `low` |
 | `CVFIT_ALLOWED_ORIGINS` | CORS origins (comma-separated) | `http://localhost:4200` |
@@ -78,7 +78,7 @@ backend loads it on startup. Variables set in your shell take precedence.
 | `CVFIT_POWER_AI_TIMEOUT_SECONDS` | AI timeout for the Power my CV rewrite step | `90` |
 | `CVFIT_POWER_MAX_SEGMENTS` | Most CV text pieces sent for tailoring; the rest stay unchanged | `150` |
 | `CVFIT_OPTIONS_ENABLED` / `CVFIT_OPTIONS_DEFAULT` | Offered analysis options / preselected one | `claude,manual,open-in-claude` / first enabled |
-| `GEMINI_API_KEY`, `CVFIT_GEMINI_MODEL`, `CVFIT_GEMINI_TRAINING_USE` | Gemini option | none, `gemini-3.6-flash`, `true` |
+| `CVFIT_GEMINI_MODEL`, `CVFIT_GEMINI_TRAINING_USE` | Gemini option | `gemini-3.6-flash`, `true` |
 
 ## Analysis options
 
@@ -87,14 +87,18 @@ Users pick how their CV is analyzed, among the options the server enables
 
 | Option | Who processes the CV | Needs |
 |---|---|---|
-| `claude` | Anthropic (Claude) | `ANTHROPIC_API_KEY` |
+| `claude` | Anthropic (Claude) | The user's own API key |
 | `local` | A model on the CVFit server (Ollama) | Ollama running with `CVFIT_OLLAMA_MODEL` installed |
-| `gemini` | Google (Gemini) | `GEMINI_API_KEY`, `CVFIT_GEMINI_MODEL`. Free tier: Google may use the content to improve its products, so `CVFIT_GEMINI_TRAINING_USE=true` (default) makes users tick an extra consent; set `false` only on a paid/billed project |
+| `gemini` | Google (Gemini) | The user's own API key. Free tier: Google may use the content to improve its products, so `CVFIT_GEMINI_TRAINING_USE=true` (default) makes users tick an extra consent; set `false` only on a paid/billed project |
 | `manual` | The user's own AI: CVFit builds a prompt, the user pastes the AI's answer back | Nothing |
 | `open-in-claude` | Same as manual, with buttons to open Claude (desktop app prefilled for short prompts) | Nothing |
 
-Options whose provider isn't configured are disabled at startup; unreachable ones are greyed out in
-the form (checked on load, cached 30 s). Contact details (emails, phone numbers, links) are always
+Claude and Gemini run on the user's own account. The user types their key next to the AI choice; the
+browser sends it with each AI request (`X-AI-Key`) and the backend uses it once, without saving or
+logging it. The browser forgets it on refresh unless the user ticks "Remember this key". Use HTTPS
+when you host CVFit, so keys are never sent in plain text.
+
+Unreachable options are greyed out in the form (checked on load, cached 30 s). Contact details (emails, phone numbers, links) are always
 removed from the CV text before it reaches any AI or prompt. Pasted answers are validated, evidence
 is checked against the CV and scores are computed by CVFit.
 

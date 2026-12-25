@@ -26,7 +26,16 @@ import { MatButtonModule } from '@angular/material/button';
           </ul>
         </li>
         <li>The results live only in your browser tab. Refreshing or closing the page clears them; your CV, the job description and the results are never kept in browser storage.</li>
-        <li>The only thing CVFit remembers on your device is your Light / Dark / System theme choice.</li>
+        <li>CVFit remembers only two things on your device: your Light / Dark / System theme choice, and your AI key
+          if you tick "Remember this key".</li>
+      </ul>
+      <h2>Your AI key</h2>
+      <ul>
+        <li>Claude and Gemini run on <strong>your own account</strong>, with the API key you enter.</li>
+        <li>Your key goes to the CVFit server with each AI request, and from there only to the AI you chose. It is
+          <strong>never saved or written to logs</strong> on the server.</li>
+        <li>Your browser forgets the key when you refresh or close the page, unless you tick "Remember this key".
+          Untick it to remove the saved key.</li>
       </ul>
       <h2>Power my CV (LaTeX)</h2>
       <ul>
