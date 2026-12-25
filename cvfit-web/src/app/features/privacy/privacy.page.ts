@@ -37,6 +37,15 @@ import { MatButtonModule } from '@angular/material/button';
           browser so it can be checked again with the AI's answer; CVFit still sends nothing to an AI.</li>
         <li>Your tailored file is <strong>built in your browser</strong>. It is never stored on our servers.</li>
       </ul>
+      <h2>Find jobs</h2>
+      <ul>
+        <li>Your CV is used to suggest searches. The job-related parts (skills, titles, years, languages) and the
+          <strong>text of the jobs found</strong> are sent to the AI you choose. Nothing is saved.</li>
+        <li>The CVFit extension reads only job pages, in the windows it opens, on the boards you allow. It never reads
+          your messages, passwords or cookies.</li>
+        <li>The job boards see your visits like any other visit. If you use your own account, the board may limit or ban it.</li>
+        <li>Your searches and results are cleared when you refresh or close the page.</li>
+      </ul>
       <h2>No account, no history</h2>
       <p>You don't need to sign in, and CVFit does not keep a history of your analyses.</p>
       <h2>Your consent</h2>

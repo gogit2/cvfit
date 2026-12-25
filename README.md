@@ -22,6 +22,8 @@ CV or job description content. See the [constitution](.specify/memory/constituti
 | `cvfit-web/` | Angular 22 + Angular Material web app |
 | `specs/001-cv-match-intro/` | Spec, plan, contracts (the merged API contract), tasks for v1 |
 | `specs/004-power-my-cv/` | Spec, plan, contracts, tasks for Power my CV |
+| `cvfit-extension/` | Browser extension for job search (Firefox first, then Chrome and Edge) |
+| `specs/005-job-search/` | Spec, plan, contracts, tasks for job search |
 
 ## Prerequisites
 
@@ -42,12 +44,19 @@ backend loads it on startup. Variables set in your shell take precedence.
 | `CVFIT_OLLAMA_BASE_URL` | Ollama server | `http://localhost:11434` |
 | `ANTHROPIC_API_KEY` | AI provider key — never commit or log it | (none; analyses return 503 without it) |
 | `CVFIT_AI_MODEL` | Claude model ID | `claude-sonnet-5-5` |
+| `CVFIT_AI_EFFORT` | How much Claude thinks (`low`, `medium`, `high`; higher is slower). Empty for older models without it | `low` |
 | `CVFIT_ALLOWED_ORIGINS` | CORS origins (comma-separated) | `http://localhost:4200` |
 | `CVFIT_TRUSTED_PROXIES` | Proxy IPs whose `X-Forwarded-For` is trusted | (none) |
 | `CVFIT_RATE_ANALYSES_PER_HOUR` | Analyses per client IP per hour | `10` |
 | `CVFIT_RATE_INTROS_PER_HOUR` | Intro regenerations per client IP per hour | `30` |
 | `CVFIT_RATE_MANUAL_PER_HOUR` | Manual-mode requests per client IP per hour (shared by the analysis and Power my CV manual endpoints) | `30` |
 | `CVFIT_RATE_POWER_PER_HOUR` | Power my CV runs (`/power-cvs`) per client IP per hour | `10` |
+| `CVFIT_JOBS_AI_MODEL` | Claude model for job search | `claude-haiku-5-5` |
+| `CVFIT_JOBS_AI_TIMEOUT_SECONDS` | AI timeout for each job search call | `30` |
+| `CVFIT_JOBS_BOARDS` | Job boards offered | `wuzzuf,indeed,naukrigulf,linkedin,facebook` |
+| `CVFIT_JOBS_AUTO_BOARDS` | Boards where CVFit searches and scrolls by itself; on the others the user does | `wuzzuf,indeed,naukrigulf` |
+| `CVFIT_RATE_JOB_PLANS_PER_HOUR` | Job searches per client IP per hour | `10` |
+| `CVFIT_RATE_JOB_STEPS_PER_HOUR` | Job search AI steps per client IP per hour | `300` |
 | `CVFIT_POWER_AI_TIMEOUT_SECONDS` | AI timeout for the Power my CV rewrite step | `90` |
 | `CVFIT_POWER_MAX_SEGMENTS` | Most CV text pieces sent for tailoring; the rest stay unchanged | `150` |
 | `CVFIT_OPTIONS_ENABLED` / `CVFIT_OPTIONS_DEFAULT` | Offered analysis options / preselected one | `claude,manual,open-in-claude` / first enabled |
@@ -84,6 +93,19 @@ own AI and paste the answer) → review changes → download `<name>-powered.tex
 - Rejecting all changes gives back your original file byte for byte.
 - All options work: the server options (Claude, local, Gemini) and "Use your own AI" / "Open in
   Claude". Details: [specs/004-power-my-cv/quickstart.md](specs/004-power-my-cv/quickstart.md).
+
+## Find jobs
+
+Open `/jobs`: upload your CV, edit the suggested searches, choose boards, a time limit and a private
+window or your own account. Each board opens in its own window, and CVFit lists the jobs that fit.
+
+- Needs the CVFit extension (see `cvfit-extension/README.md`) and `claude` or `gemini` in
+  `CVFIT_OPTIONS_ENABLED`. The local model is too slow for this.
+- It only searches, scrolls and opens jobs. It never applies, messages or posts, and it pauses at a
+  login or captcha.
+- LinkedIn and Facebook run in assisted mode: you search and scroll, CVFit collects and checks.
+- **Before you offer this to other people, check each board's terms.** Some boards restrict automatic
+  browsing; see `specs/005-job-search/research.md`.
 
 ## Free local AI (Ollama)
 
