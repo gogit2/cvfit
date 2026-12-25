@@ -75,6 +75,18 @@ export const ERROR_MESSAGES: Record<ErrorCode | ClientErrorCode, ErrorMessage> =
     message: "This job board isn't available on this server.",
     nextStep: 'Choose another board.',
   },
+  API_KEY_REQUIRED: {
+    message: 'This AI needs your own API key.',
+    nextStep: 'Enter your key next to the AI choice, or choose another option.',
+  },
+  API_KEY_INVALID: {
+    message: "The AI didn't accept your API key.",
+    nextStep: 'Check that you copied the whole key, that it is for the chosen AI, and that it is still active.',
+  },
+  AI_ACCOUNT_LIMIT: {
+    message: 'Your AI account has no credit left or has reached its limit.',
+    nextStep: 'Check credit and limits in your AI account, wait and try again, or choose another option.',
+  },
   RATE_LIMITED: {
     message: "You've made too many requests in a short time.",
     nextStep: 'Please wait a moment, then try again.',

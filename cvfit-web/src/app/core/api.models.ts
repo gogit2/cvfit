@@ -27,7 +27,10 @@ export type ErrorCode =
   | 'LATEX_NO_CV_CONTENT'
   | 'LATEX_UNSAFE_TO_EDIT'
   | 'INVALID_JOB_SEARCH_REQUEST'
-  | 'JOB_SEARCH_BOARD_DISABLED';
+  | 'JOB_SEARCH_BOARD_DISABLED'
+  | 'API_KEY_REQUIRED'
+  | 'API_KEY_INVALID'
+  | 'AI_ACCOUNT_LIMIT';
 
 export const ERROR_CODES: readonly ErrorCode[] = [
   'CV_FILE_MISSING',
@@ -53,6 +56,9 @@ export const ERROR_CODES: readonly ErrorCode[] = [
   'LATEX_UNSAFE_TO_EDIT',
   'INVALID_JOB_SEARCH_REQUEST',
   'JOB_SEARCH_BOARD_DISABLED',
+  'API_KEY_REQUIRED',
+  'API_KEY_INVALID',
+  'AI_ACCOUNT_LIMIT',
 ];
 
 /** `reason` carried by MANUAL_ANSWER_INVALID problems. */
@@ -95,6 +101,8 @@ export interface AnalysisOption {
   /** Who receives the CV; shown in the consent notice. */
   recipient: string;
   requiresTrainingConsent: boolean;
+  /** The user must enter their own key for this AI. */
+  requiresApiKey?: boolean;
   available: boolean;
   unavailableReason?: string | null;
   isDefault: boolean;
