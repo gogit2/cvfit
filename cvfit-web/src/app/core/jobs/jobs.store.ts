@@ -7,17 +7,20 @@ import { withOptionName } from '../error-messages';
 import { ExtensionBridge } from './extension-bridge.service';
 import { DATE_RANGES, isTooOld } from './job-age';
 import { JobsApiService } from './jobs-api.service';
+import { MAX_PAGES, MAX_STEPS, nextStep } from './next-step';
 import {
   AgentStep,
   BOARD_NAMES,
   Board,
   BoardChoice,
+  BoardInfo,
   ExtensionReply,
   FoundItem,
   ItemType,
   JobEntry,
   JobSession,
   Judgement,
+  SearchMode,
   SearchPlan,
 } from './jobs.models';
 
@@ -31,8 +34,6 @@ export const JOB_OPTION_IDS: readonly AnalysisOptionId[] = ['CLAUDE', 'GEMINI'];
 export const MAX_TERMS = 6;
 const HEARTBEAT_MS = 5000;
 const ASSISTED_READ_MS = 3000;
-const MAX_STEPS = 60;
-const MAX_PAGES = 15;
 
 const PAUSE_TEXT: Record<string, string> = {
   LOGIN: 'The board asks you to log in. Log in inside its window if you want to, then continue. Or stop this board.',
@@ -66,6 +67,9 @@ export class JobsStore {
   private readonly bridge = inject(ExtensionBridge);
   private readonly delay = inject(JOBS_DELAY);
 
+  private readonly _mode = signal<SearchMode>('CV');
+  /** Whether the jobs on screen are judged by an AI; set when a search starts. */
+  private readonly _judged = signal(true);
   private readonly _options = signal<AnalysisOption[]>([]);
   private readonly _optionsStatus = signal<'idle' | 'loading' | 'success' | 'error'>('idle');
   private readonly _optionId = signal<AnalysisOptionId | null>(null);
@@ -85,6 +89,8 @@ export class JobsStore {
   private readonly _entries = signal<JobEntry[]>([]);
   private readonly _now = signal(Date.now());
 
+  readonly mode = this._mode.asReadonly();
+  readonly judged = this._judged.asReadonly();
   readonly options = this._options.asReadonly();
   readonly optionsStatus = this._optionsStatus.asReadonly();
   readonly selectedOption = computed(() => this._options().find((o) => o.id === this._optionId()) ?? null);
@@ -114,12 +120,17 @@ export class JobsStore {
       !this._planning()
     );
   });
+  readonly canUseTitles = computed(() => this._terms().length > 0 && !this._planning());
   readonly running = computed(() => this._sessions().some((s) => s.status !== 'DONE' && s.status !== 'FAILED'));
   readonly selectedChoices = computed(() => this._choices().filter((c) => c.selected));
   /** What still stops Start, in plain words; null when ready. */
   readonly startProblem = computed(() => {
     const chosen = this.selectedChoices();
     if (this._terms().length === 0) return 'Add at least one search.';
+    // The AI can be changed after the plan was made; that takes the consent back.
+    if (this._mode() === 'CV' && (!this._consent() || (this.selectedOption()?.requiresTrainingConsent && !this._trainingConsent()))) {
+      return 'Agree to how your CV is used, in the first step.';
+    }
     if (chosen.length === 0) return 'Choose at least one job board.';
     if (chosen.some((c) => c.types.length === 0)) return 'Choose job ads, posts or both for each board.';
     if (chosen.some((c) => !(c.minutes >= 1 && c.minutes <= 30))) return 'Set each time limit from 1 to 30 minutes.';
@@ -174,6 +185,18 @@ export class JobsStore {
 
   setCvFile(file: File | null): void {
     this._cvFile.set(file);
+  }
+
+  /** Starts over with the other way to search; the location and time range are kept. */
+  setMode(mode: SearchMode): void {
+    if (mode === this._mode() || this.running()) return;
+    this.planSub?.unsubscribe();
+    this._mode.set(mode);
+    this._planning.set(false);
+    this._error.set(null);
+    this._plan.set(null);
+    this._terms.set([]);
+    this._choices.set([]);
   }
 
   selectOption(id: AnalysisOptionId): void {
@@ -236,16 +259,7 @@ export class JobsStore {
       next: (plan) => {
         this._plan.set(plan);
         this._terms.set(plan.searchTerms.slice(0, MAX_TERMS));
-        this._choices.set(
-          plan.boards.map((b) => ({
-            board: b.board,
-            selected: false,
-            types: [b.supportsAds ? 'AD' : 'POST'] as ItemType[],
-            mode: 'INCOGNITO',
-            accountConsent: false,
-            minutes: 5,
-          })),
-        );
+        this.offer(plan.boards);
         this._planning.set(false);
         onDone?.();
       },
@@ -256,12 +270,50 @@ export class JobsStore {
     });
   }
 
+  /** Typed job titles: only the list of boards is needed. No CV, no AI. */
+  useTitles(onDone?: () => void): void {
+    if (this._mode() !== 'TITLES' || !this.canUseTitles()) return;
+    if (this._plan()) {
+      onDone?.();
+      return;
+    }
+    this._planning.set(true);
+    this._error.set(null);
+    this.planSub?.unsubscribe();
+    this.planSub = this.api.boards().subscribe({
+      next: (boards) => {
+        this._plan.set({ profile: null, searchTerms: [], boards });
+        this.offer(boards);
+        this._planning.set(false);
+        onDone?.();
+      },
+      error: (err: ApiError) => {
+        this._error.set(err);
+        this._planning.set(false);
+      },
+    });
+  }
+
+  private offer(boards: readonly BoardInfo[]): void {
+    this._choices.set(
+      boards.map((b) => ({
+        board: b.board,
+        selected: false,
+        types: [b.supportsAds ? 'AD' : 'POST'] as ItemType[],
+        mode: 'INCOGNITO',
+        accountConsent: false,
+        minutes: 5,
+      })),
+    );
+  }
+
   /** Opens every chosen board side by side. Boards never wait for, or stop, each other (FR-016). */
   start(): void {
     const plan = this._plan();
     if (!plan || this.startProblem() || this.running()) return;
     const run = ++this.runId;
     this._entries.set([]);
+    this._judged.set(plan.profile !== null);
     const planned = this.selectedChoices().flatMap((c) =>
       c.types.map((itemType) => ({
         choice: c,
@@ -327,7 +379,8 @@ export class JobsStore {
     const terms = [...this._terms()];
     const location = this._location().trim();
     const days = this._days();
-    const option = this.selectedOption()!;
+    const { profile } = plan;
+    const option = this.selectedOption();
     const training = this._trainingConsent();
     const used = [0];
     const opened = new Set<string>();
@@ -340,10 +393,10 @@ export class JobsStore {
       firstValueFrom(
         this.api.step({
           consent: true,
-          option: option.id,
+          option: option!.id,
           trainingConsent: training,
           board,
-          profile: plan.profile,
+          profile: profile!,
           searchTerms: terms,
           location: location || null,
           items: items.map(({ url: _url, full: _full, ...item }) => item),
@@ -370,7 +423,8 @@ export class JobsStore {
       return;
     }
     const { deadline } = reply;
-    const work = automatic ? 'Searching and reading…' : 'Search and scroll in the window. CVFit reads what appears.';
+    const reads = profile ? 'CVFit reads what appears.' : 'CVFit lists what appears.';
+    const work = automatic ? 'Searching and reading…' : `Search and scroll in the window. ${reads}`;
     this.patch(id, () => ({ status: 'RUNNING', message: work, deadline }));
 
     while (active()) {
@@ -393,13 +447,15 @@ export class JobsStore {
       // Shown at once; judged right after. Jobs already found stay even if this board stops now.
       const items = this.addItems(id, board, reply.items, days);
       if (!active()) return;
-      if (!automatic && items.length === 0) {
+      if (!automatic && (!profile || items.length === 0)) {
         await this.delay(ASSISTED_READ_MS);
         continue;
       }
       try {
         let step: AgentStep;
-        try {
+        if (!profile) {
+          step = nextStep({ steps, pages, used, terms: terms.length, atEnd, hasNextPage });
+        } else try {
           const result = await ask(items, atEnd, hasNextPage);
           if (run !== this.runId) return;
           this.judge(board, result.judgements);
@@ -425,7 +481,7 @@ export class JobsStore {
       } catch (err) {
         if (run !== this.runId) return;
         void this.bridge.send({ type: 'STOP', sessionId: id });
-        const e = withOptionName(err as ApiError, option.id, () => option.name);
+        const e = withOptionName(err as ApiError, option!.id, () => option!.name);
         this.patch(id, () => ({ status: 'FAILED', message: `${e.message} ${e.nextStep}` }));
         return;
       }
@@ -472,7 +528,7 @@ export class JobsStore {
         const entry: JobEntry = {
           ...item, ...details, board,
           label: old?.label ?? 'NOT_CHECKED',
-          reason: old?.reason ?? 'Not checked yet.',
+          reason: old?.reason ?? (this._judged() ? 'Not checked yet.' : ''),
           quote: old?.quote ?? null,
         };
         if (old) out[at] = entry;

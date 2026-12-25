@@ -50,7 +50,7 @@ describe('JobsStore', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: ApiService, useValue: { getOptions: () => of(makeOptions()) } },
-        { provide: JobsApiService, useValue: { plan: jest.fn(() => of(PLAN)), step } },
+        { provide: JobsApiService, useValue: { plan: jest.fn(() => of(PLAN)), boards: () => of(PLAN.boards), step } },
         { provide: ExtensionBridge, useValue: { send } },
         { provide: JOBS_DELAY, useValue: () => Promise.resolve() },
       ],
@@ -97,6 +97,55 @@ describe('JobsStore', () => {
     await settle();
     expect(store.entries()).toEqual([]);
     expect(session('WUZZUF').message).toContain('older than you asked for');
+  });
+
+  it('searches typed titles without a CV, AI or judging', async () => {
+    const page = (id: string, atEnd: boolean, hasNextPage: boolean): ExtensionReply => ({ type: 'ITEMS', items: [foundItem(id)], atEnd, hasNextPage });
+    script.WUZZUF = [page('a', false, true), page('b', true, true), page('c', true, false), page('d', true, false)];
+    store.setMode('TITLES');
+    store.setConsent(false);
+    store.setCvFile(null);
+    expect(store.canUseTitles()).toBe(false);
+    store.addTerm('Java developer');
+    store.addTerm('Backend engineer');
+    const done = jest.fn();
+    store.useTitles(done);
+    expect(done).toHaveBeenCalled();
+    store.updateChoice('WUZZUF', { selected: true });
+    expect(store.startProblem()).toBeNull();
+    store.start();
+    await settle();
+    expect(sent.filter((r) => r.type === 'STEP').map((r) => (r as { step: unknown }).step)).toEqual([
+      { type: 'SCROLL' }, { type: 'NEXT_PAGE' }, { type: 'SEARCH', termIndex: 1 },
+    ]);
+    expect(step).not.toHaveBeenCalled();
+    expect(store.judged()).toBe(false);
+    expect(store.entries()).toHaveLength(4);
+    expect(store.entries().every((e) => e.label === 'NOT_CHECKED' && e.reason === '')).toBe(true);
+    expect(session('WUZZUF').message).toBe('All searches are done.');
+  });
+
+  it('only reads in assisted mode when titles are typed', async () => {
+    script.LINKEDIN = [items('a'), items('b')];
+    store.setMode('TITLES');
+    store.addTerm('Java developer');
+    store.useTitles();
+    store.updateChoice('LINKEDIN', { selected: true });
+    store.start();
+    await settle();
+    expect(store.entries()).toHaveLength(2);
+    expect(sent.some((r) => r.type === 'STEP')).toBe(false);
+    expect(step).not.toHaveBeenCalled();
+  });
+
+  it('starts over when the way to search changes, and needs consent again after an AI change', () => {
+    store.setLocation('Cairo');
+    store.selectOption('GEMINI');
+    store.updateChoice('WUZZUF', { selected: true });
+    expect(store.startProblem()).toContain('Agree to how your CV is used');
+    store.setMode('TITLES');
+    expect([store.plan(), store.terms(), store.choices()]).toEqual([null, [], []]);
+    expect(store.location()).toBe('Cairo');
   });
 
   it('starts with private windows, 5 minutes, and no account consent', () => {

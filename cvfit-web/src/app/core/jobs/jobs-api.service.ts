@@ -4,7 +4,7 @@ import { Observable, catchError, throwError } from 'rxjs';
 
 import { AnalysisOptionId } from '../api.models';
 import { API_BASE, mapHttpError } from '../api.service';
-import { JobStepRequest, JobStepResult, SearchPlan } from './jobs.models';
+import { BoardInfo, JobStepRequest, JobStepResult, SearchPlan } from './jobs.models';
 
 /** HTTP calls for job search (specs/005-job-search/contracts/openapi-delta.yaml). */
 @Injectable({ providedIn: 'root' })
@@ -20,6 +20,11 @@ export class JobsApiService {
     return this.http
       .post<SearchPlan>(`${API_BASE}/job-search-plans`, body)
       .pipe(catchError((err) => throwError(() => mapHttpError(err))));
+  }
+
+  /** The boards this server offers; needs no CV, consent or AI. */
+  boards(): Observable<BoardInfo[]> {
+    return this.http.get<BoardInfo[]>(`${API_BASE}/job-boards`).pipe(catchError((err) => throwError(() => mapHttpError(err))));
   }
 
   step(request: JobStepRequest): Observable<JobStepResult> {

@@ -29,6 +29,9 @@ export interface JobSeekerProfile {
   languages: string[];
 }
 
+/** CV: the AI suggests searches and judges jobs. TITLES: typed titles, search only, no AI. */
+export type SearchMode = 'CV' | 'TITLES';
+
 export interface BoardInfo {
   board: Board;
   supportsAds: boolean;
@@ -38,7 +41,8 @@ export interface BoardInfo {
 }
 
 export interface SearchPlan {
-  profile: JobSeekerProfile;
+  /** Null when the user typed job titles instead of using a CV. */
+  profile: JobSeekerProfile | null;
   searchTerms: string[];
   boards: BoardInfo[];
 }
