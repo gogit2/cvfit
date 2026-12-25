@@ -112,6 +112,29 @@ describe('JobsPage', () => {
     expect(q('job-detail')!.querySelector('h3')!.textContent).toBe('Job b');
   });
 
+  it('downloads the filtered jobs as an Excel file', async () => {
+    collected = [{ type: 'ITEMS', items: [foundItem('a'), foundItem('b')], atEnd: false, hasNextPage: true }];
+    await create();
+    await toBoards();
+    await click('board-WUZZUF');
+    await click('jobs-start');
+    expect(q('jobs-download')!.textContent).toContain('Download Excel (2)');
+    let saved: Blob | undefined;
+    let name = '';
+    URL.createObjectURL = jest.fn((b: Blob) => ((saved = b), 'blob:x')) as typeof URL.createObjectURL;
+    URL.revokeObjectURL = jest.fn();
+    const clicked = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      name = this.download;
+    });
+    await click('jobs-download');
+    clicked.mockRestore();
+    expect(name).toMatch(/^cvfit-jobs-\d{4}-\d\d-\d\d\.xlsx$/);
+    expect(saved!.size).toBeGreaterThan(1000);
+    fixture.componentInstance.boardFilter.set('INDEED');
+    await stable();
+    expect((q('jobs-download') as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it('warns before using an account, and shows assisted mode', async () => {
     await create();
     await toBoards();

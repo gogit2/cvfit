@@ -11,8 +11,9 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { AnalysisOptionId } from '../../core/api.models';
 import { JobHandoffService } from '../../core/job-handoff.service';
 import { searchLink } from '../../core/jobs/board-links';
-import { MergedJob, filterJobs, mergeJobs } from '../../core/jobs/job-merge';
-import { BOARD_NAMES, Board, BoardChoice, BoardInfo, FitLabel, ItemType, JobSession } from '../../core/jobs/jobs.models';
+import { MergedJob, filterJobs, jobTitle, mergeJobs } from '../../core/jobs/job-merge';
+import { BOARD_NAMES, Board, BoardChoice, BoardInfo, FIT_NAMES, FitLabel, ItemType, JobSession } from '../../core/jobs/jobs.models';
+import { jobsSheet, jobsSheetName } from '../../core/jobs/jobs-sheet';
 import { JobsStore, MAX_TERMS } from '../../core/jobs/jobs.store';
 import { ErrorBannerComponent } from '../../shared/error-banner/error-banner.component';
 import { StepperComponent, StepperItem } from '../../shared/stepper/stepper.component';
@@ -32,13 +33,6 @@ const TITLES: Record<JobsStep, string> = {
   [JobsStep.SEARCH]: 'Search words',
   [JobsStep.BOARDS]: 'Job boards',
   [JobsStep.RESULTS]: 'Jobs',
-};
-
-const LABELS: Record<FitLabel, string> = {
-  STRONG_FIT: 'Strong fit',
-  MAYBE: 'Maybe',
-  NO_FIT: 'No fit',
-  NOT_CHECKED: 'Not checked',
 };
 
 const WHY_TITLES: Record<FitLabel, string> = {
@@ -78,7 +72,7 @@ export class JobsPage {
   protected readonly Step = JobsStep;
   protected readonly titles = TITLES;
   protected readonly names = BOARD_NAMES;
-  protected readonly labels = LABELS;
+  protected readonly labels = FIT_NAMES;
   protected readonly whyTitles = WHY_TITLES;
   protected readonly contactNote = CONTACT_DETAILS_NOTE;
   protected readonly maxTerms = MAX_TERMS;
@@ -120,8 +114,8 @@ export class JobsPage {
     const all: { label: FitLabel | null; text: string; count: number }[] = [
       { label: null, text: 'All', count: jobs.length - count('NO_FIT') },
     ];
-    for (const label of Object.keys(LABELS) as FitLabel[]) {
-      if (count(label) || this.labelFilter() === label) all.push({ label, text: LABELS[label], count: count(label) });
+    for (const label of Object.keys(FIT_NAMES) as FitLabel[]) {
+      if (count(label) || this.labelFilter() === label) all.push({ label, text: FIT_NAMES[label], count: count(label) });
     }
     return all;
   });
@@ -211,8 +205,19 @@ export class JobsPage {
     return `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} left`;
   }
 
-  protected titleOf(job: MergedJob): string {
-    return job.best.title ?? `Post on ${BOARD_NAMES[job.best.board]}`;
+  protected readonly titleOf = jobTitle;
+
+  /** Saves the jobs in the list, as filtered, to an Excel file made in the browser. */
+  protected download(): void {
+    const now = new Date();
+    const type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    const url = URL.createObjectURL(new Blob([jobsSheet(this.shown(), now)], { type }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = jobsSheetName(now);
+    link.click();
+    // Give the browser time to start the download.
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
   }
 
   protected whereOf(job: MergedJob): string {

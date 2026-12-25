@@ -209,11 +209,18 @@
       <section class="step" data-testid="jobs-step-results" aria-labelledby="jobs-results-title">
         <div class="row between">
           <h2 id="jobs-results-title" class="step-heading" tabindex="-1">{{ titles[Step.RESULTS] }}</h2>
-          @if (store.running()) {
-            <button mat-stroked-button type="button" data-testid="jobs-stop-all" (click)="store.stopAll()">Stop all</button>
-          } @else {
-            <button mat-stroked-button type="button" data-testid="jobs-new" (click)="newSearch()">New search</button>
-          }
+          <div class="row">
+            @if (merged().length) {
+              <button mat-flat-button type="button" data-testid="jobs-download" [disabled]="!shown().length" (click)="download()">
+                Download Excel ({{ shown().length }})
+              </button>
+            }
+            @if (store.running()) {
+              <button mat-stroked-button type="button" data-testid="jobs-stop-all" (click)="store.stopAll()">Stop all</button>
+            } @else {
+              <button mat-stroked-button type="button" data-testid="jobs-new" (click)="newSearch()">New search</button>
+            }
+          </div>
         </div>
 
         <ul class="sessions" aria-label="Job boards">
@@ -337,7 +344,7 @@
               }
             </div>
           </div>
-          <p class="hint">Results are cleared when you refresh or close this page.</p>
+          <p class="hint">Results are cleared when you refresh or close this page. Download them to keep them.</p>
         } @else {
           <p class="cv-card">{{ store.running() ? 'Jobs will appear here as CVFit finds them.' : 'No jobs were found this time. Try other search words or another board.' }}</p>
         }
