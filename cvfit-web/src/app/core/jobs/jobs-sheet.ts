@@ -89,7 +89,7 @@ export function jobsSheet(jobs: readonly MergedJob[], savedOn: Date): Uint8Array
     return `<row r="${r}" ht="${Math.min(400, Math.max(32, lines * 13 + 6))}" customHeight="1">${[
       text(`A${r}`, best.label === 'STRONG_FIT' ? STYLE.strong : STYLE.fit, FIT_NAMES[best.label]),
       text(`B${r}`, STYLE.text, jobTitle(job)),
-      text(`C${r}`, STYLE.text, best.company),
+      text(`C${r}`, STYLE.text, best.company ?? (best.author ? `Posted by ${best.author}` : null)),
       text(`D${r}`, STYLE.text, best.place),
       text(`E${r}`, STYLE.text, boards),
       text(`F${r}`, STYLE.text, best.date),

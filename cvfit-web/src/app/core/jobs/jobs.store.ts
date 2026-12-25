@@ -6,8 +6,11 @@ import { ApiService } from '../api.service';
 import { withOptionName } from '../error-messages';
 import { ExtensionBridge } from './extension-bridge.service';
 import { ApiKeyStore } from '../api-key.store';
-import { DATE_RANGES, isTooOld } from './job-age';
+import { DATE_RANGES, MAX_DAYS, isTooOld } from './job-age';
 import { JobsApiService } from './jobs-api.service';
+import { isPostSearch } from './board-links';
+import { matchPlace } from './place-match';
+import { matchTitle } from './title-match';
 import { MAX_PAGES, MAX_STEPS, nextStep } from './next-step';
 import {
   AgentStep,
@@ -42,6 +45,11 @@ const PAUSE_TEXT: Record<string, string> = {
   BLOCKED: 'The board blocked this window. CVFit will not try to get around it. You can stop this board.',
   LEFT_BOARD: 'The window left the job board. Go back to the board in that window, then continue.',
 };
+/** Shown while the user searches and scrolls, so an empty list is never silent. */
+const NOTE_TEXT = {
+  NOTHING_SEEN: "CVFit can't see any results in this window yet. Check that results are showing, then scroll down.",
+  OTHER_PAGE: 'This is not a search page. Search for jobs in that window and open the results.',
+};
 const CLOSE_TEXT: Record<string, string> = {
   TIME_UP: 'Time is up.',
   STOPPED: 'Finished.',
@@ -55,6 +63,13 @@ const ERROR_TEXT: Record<string, string> = {
   BAD_REQUEST: "The extension refused this step, so CVFit stopped this board.",
 };
 const ONLY_OLDER = 'Every job here was older than you asked for. Try a longer time range.';
+const ONLY_ABROAD = 'The jobs here were in other countries. Try another place or a longer time range.';
+const ONLY_UNRELATED = 'No post here offers the job titles you typed. Try other titles or a longer time range.';
+/** Reads in a row without a fitting post before the next search. */
+const DRY_READS = 3;
+/** Enough for the longest time limit. */
+const AI_BATCH = 10;
+const MAX_GUIDED_STEPS = 300;
 const NOTHING_FOUND = 'No jobs could be read here. The board may need a login, have no results, or have changed its pages.';
 
 /**
@@ -83,7 +98,7 @@ export class JobsStore {
   private readonly _plan = signal<SearchPlan | null>(null);
   private readonly _terms = signal<string[]>([]);
   private readonly _location = signal('');
-  private readonly _days = signal(0);
+  private readonly _days = signal(MAX_DAYS);
   private readonly _choices = signal<BoardChoice[]>([]);
   private readonly _extension = signal<'unknown' | 'missing' | 'no-private' | 'ready'>('unknown');
   private readonly _allowed = signal<Board[]>([]);
@@ -104,7 +119,7 @@ export class JobsStore {
   readonly plan = this._plan.asReadonly();
   readonly terms = this._terms.asReadonly();
   readonly location = this._location.asReadonly();
-  /** Only jobs posted in the last N days; 0 is any time. */
+  /** Only jobs posted in the last N days, at most 90. */
   readonly days = this._days.asReadonly();
   readonly choices = this._choices.asReadonly();
   readonly extension = this._extension.asReadonly();
@@ -332,6 +347,8 @@ export class JobsStore {
           deadline: null,
           count: 0,
           older: 0,
+          unrelated: 0,
+          abroad: 0,
         } satisfies JobSession as JobSession,
       })),
     );
@@ -373,7 +390,7 @@ export class JobsStore {
     this._plan.set(null);
     this._terms.set([]);
     this._location.set('');
-    this._days.set(0);
+    this._days.set(MAX_DAYS);
     this._choices.set([]);
     this._sessions.set([]);
     this._entries.set([]);
@@ -381,6 +398,7 @@ export class JobsStore {
 
   private async runSession(run: number, plan: SearchPlan, session: JobSession, choice: BoardChoice): Promise<void> {
     const { id, board, itemType, automatic } = session;
+    this.leftOut.set(id, new Set());
     const terms = [...this._terms()];
     const location = this._location().trim();
     const days = this._days();
@@ -391,6 +409,7 @@ export class JobsStore {
     const opened = new Set<string>();
     let steps = 0;
     let pages = 1;
+    let dry = 0;
     let next: AgentStep | null = null;
     const active = () => run === this.runId && this.session(id)?.status !== 'DONE' && this.session(id)?.status !== 'FAILED';
 
@@ -404,7 +423,7 @@ export class JobsStore {
           profile: profile!,
           searchTerms: terms,
           location: location || null,
-          items: items.map(({ url: _url, full: _full, ...item }) => item),
+          items: items.map(({ url: _url, full: _full, author: _author, group: _group, ...item }) => item),
           session: {
             steps: Math.min(steps, MAX_STEPS),
             pages: Math.min(pages, MAX_PAGES),
@@ -428,12 +447,14 @@ export class JobsStore {
       return;
     }
     const { deadline } = reply;
-    const reads = profile ? 'CVFit reads what appears.' : 'CVFit lists what appears.';
-    const work = automatic ? 'Searching and reading…' : `Search and scroll in the window. ${reads}`;
+    // Then the extension decides which page comes next.
+    const guided = reply.guided === true;
+    const work = guided ? 'Looking in searches, your groups, public job groups and your home page.' : automatic ? 'Searching and reading…' : `Scroll down in the ${BOARD_NAMES[board]} window. New results are added here as they appear.`;
     this.patch(id, () => ({ status: 'RUNNING', message: work, deadline }));
 
+    let judged = { read: 0, good: 0, old: 0 };
     while (active()) {
-      reply = await this.bridge.send(next ? { type: 'STEP', sessionId: id, step: next } : { type: 'COLLECT', sessionId: id });
+      reply = await this.bridge.send(next ? { type: 'STEP', sessionId: id, step: next, ...(guided && { result: judged }) } : { type: 'COLLECT', sessionId: id });
       if (run !== this.runId) return;
       if (!reply || reply.type === 'ERROR') return this.fail(id, reply);
       if (reply.type === 'CLOSED') return this.finish(id, CLOSE_TEXT[reply.reason] ?? 'Finished.');
@@ -450,16 +471,47 @@ export class JobsStore {
       if (reply.type !== 'ITEMS') return this.fail(id, null);
       const { atEnd, hasNextPage } = reply;
       // Shown at once; judged right after. Jobs already found stay even if this board stops now.
-      const items = this.addItems(id, board, reply.items, days);
+      const had = new Set(this._entries().map((e) => e.id));
+      const items = this.addItems(id, board, reply.items, days, terms, location);
+      dry = items.length ? 0 : dry + 1;
       if (!active()) return;
+      // Tells the extension which pages are worth more time. A post that hides its place proves nothing.
+      const sure = new Set(this._entries().filter((e) => e.board === board && !e.placeUnknown && e.match !== 'TEXT').map((e) => e.id));
+      judged = {
+        read: reply.items.length,
+        good: items.filter((i) => !had.has(i.id) && sure.has(i.id)).length,
+        old: reply.items.filter((i) => isTooOld(i.date, days)).length,
+      };
+      const seenAt = reply.from ? reply.items.length ? ` Now: ${reply.from}, ${judged.good} good of ${judged.read} posts.` : ` Now: ${reply.from}.` : '';
+      const message = !automatic && reply.note ? NOTE_TEXT[reply.note] : work + seenAt;
+      this.patch(id, () => ({ message }));
       if (!automatic && (!profile || items.length === 0)) {
         await this.delay(ASSISTED_READ_MS);
         continue;
       }
       try {
         let step: AgentStep;
-        if (!profile) {
-          step = nextStep({ steps, pages, used, terms: terms.length, atEnd, hasNextPage });
+        if (guided) {
+          if (profile && items.length) {
+            try {
+              // A post that came again with its date or link was judged already.
+              const fresh = items.filter((i) => this._entries().some((e) => e.board === board && e.id === i.id && e.label === 'NOT_CHECKED'));
+              for (let i = 0; i < fresh.length; i += AI_BATCH) {
+                const result = await ask(fresh.slice(i, i + AI_BATCH), atEnd, hasNextPage);
+                if (run !== this.runId) return;
+                this.judge(board, result.judgements);
+              }
+            } catch (err) {
+              if ((err as ApiError).code !== 'AI_INVALID_OUTPUT') throw err;
+            }
+          }
+          if (profile) {
+            const fits = new Set(this._entries().filter((e) => e.board === board && (e.label === 'STRONG_FIT' || e.label === 'MAYBE')).map((e) => e.id));
+            judged.good = items.filter((i) => !had.has(i.id) && fits.has(i.id)).length;
+          }
+          step = { type: atEnd || steps >= MAX_GUIDED_STEPS ? 'STOP' : 'SCROLL' };
+        } else if (!profile) {
+          step = nextStep({ steps, pages, used, terms: terms.length, atEnd: atEnd || (itemType === 'POST' && dry >= DRY_READS), hasNextPage });
         } else try {
           const result = await ask(items, atEnd, hasNextPage);
           if (run !== this.runId) return;
@@ -477,6 +529,7 @@ export class JobsStore {
         steps++;
         if (step.type === 'OPEN_JOB' && step.itemId) opened.add(step.itemId);
         if (step.type === 'NEXT_PAGE') pages++;
+        if (step.type === 'NEXT_PAGE' || step.type === 'SEARCH') dry = 0;
         if (step.type === 'SEARCH' && step.termIndex != null) used.push(step.termIndex);
         if (step.type === 'STOP') {
           void this.bridge.send({ type: 'STOP', sessionId: id });
@@ -493,6 +546,9 @@ export class JobsStore {
     }
   }
 
+  /** Ids left out so far, per session. */
+  private readonly leftOut = new Map<string, Set<string>>();
+
   private session(id: string): JobSession | undefined {
     return this._sessions().find((s) => s.id === id);
   }
@@ -502,7 +558,7 @@ export class JobsStore {
   }
 
   private finish(id: string, message: string): void {
-    this.patch(id, (s) => (s.status === 'DONE' ? {} : { status: 'DONE', message: s.count ? message : `${message} ${s.older ? ONLY_OLDER : NOTHING_FOUND}` }));
+    this.patch(id, (s) => (s.status === 'DONE' ? {} : { status: 'DONE', message: s.count ? message : `${message} ${s.abroad ? ONLY_ABROAD : s.unrelated ? ONLY_UNRELATED : s.older ? ONLY_OLDER : NOTHING_FOUND}` }));
   }
 
   private fail(id: string, reply: ExtensionReply | null): void {
@@ -512,10 +568,22 @@ export class JobsStore {
   }
 
   /** Adds new jobs and returns the ones inside the date range; only those are judged. */
-  private addItems(id: string, board: JobEntry['board'], items: readonly FoundItem[], days: number): FoundItem[] {
-    const web = items.filter((i) => i.url.startsWith('https://'));
-    const valid = web.filter((i) => !isTooOld(i.date, days));
-    const old = new Set(web.filter((i) => !valid.includes(i)).map((i) => i.id));
+  private addItems(id: string, board: JobEntry['board'], items: readonly FoundItem[], days: number, terms: readonly string[], location: string): FoundItem[] {
+    // A post can come again when its date loads late; one that was left out is not counted twice.
+    const out = this.leftOut.get(id) ?? new Set<string>();
+    const web = items.filter((i) => i.url.startsWith('https://') && !out.has(i.id));
+    const recent = web.filter((i) => !isTooOld(i.date, days));
+    const old = new Set(web.filter((i) => !recent.includes(i)).map((i) => i.id));
+    // Without an AI, simple rules keep only the posts that offer a typed job title.
+    const matches = new Map(recent.map((i) => [i, this._judged() || i.type === 'AD' ? undefined : matchTitle(i.text, terms)]));
+    const related = recent.filter((i) => matches.get(i) !== null);
+    // Boards search ads by place themselves; post searches bring the whole world.
+    const places = new Map(related.map((i) => [i, i.type === 'AD' ? 'HERE' : matchPlace(i, location)]));
+    const valid = related.filter((i) => places.get(i) !== 'ELSEWHERE');
+    for (const i of web) if (!valid.includes(i)) out.add(i.id);
+    if (valid.length < recent.length) {
+      this.patch(id, (s) => ({ unrelated: s.unrelated + recent.length - related.length, abroad: s.abroad + related.length - valid.length }));
+    }
     if (old.size) {
       // A job's own page can show a date its search result didn't have.
       const before = this._entries().length;
@@ -529,9 +597,14 @@ export class JobsStore {
       for (const item of valid) {
         const at = out.findIndex((e) => e.board === board && e.id === item.id);
         const old = out[at];
+        const match = matches.get(item);
         const details = { place: item.place ?? old?.place ?? null, company: item.company ?? old?.company ?? null, date: item.date ?? old?.date ?? null };
         const entry: JobEntry = {
           ...item, ...details, board,
+          // Never swap a post's own link for a search.
+          url: old && isPostSearch(item.url) ? old.url : item.url,
+          ...(match && { match: match.where, title: match.line && match.line.length <= 120 ? match.line.replace(/^[^\p{L}\p{N}.[(]+/u, '') : item.title }),
+          ...(places.get(item) === 'UNKNOWN' && { placeUnknown: true }),
           label: old?.label ?? 'NOT_CHECKED',
           reason: old?.reason ?? (this._judged() ? 'Not checked yet.' : ''),
           quote: old?.quote ?? null,

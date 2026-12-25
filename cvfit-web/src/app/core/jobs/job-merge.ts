@@ -17,6 +17,9 @@ export interface JobFilter {
 const ORDER: Record<FitLabel, number> = { STRONG_FIT: 0, MAYBE: 1, NOT_CHECKED: 2, NO_FIT: 3 };
 const norm = (s: string | null) => (s ?? '').toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
+/** Surest first: the title fits, and the place and date are known. */
+const doubt = (e: JobEntry) => (e.match === 'TEXT' ? 2 : 0) + (e.placeUnknown ? 1 : 0) + (e.type === 'POST' && !e.date ? 1 : 0);
+
 /** Same link, or same title, company and place. A missing detail never causes a merge (research R9). */
 export function mergeJobs(entries: readonly JobEntry[]): MergedJob[] {
   const jobs: MergedJob[] = [];
@@ -31,7 +34,7 @@ export function mergeJobs(entries: readonly JobEntry[]): MergedJob[] {
     if (ORDER[e.label] < ORDER[job.best.label]) job.best = e;
     keys.forEach((k) => index.set(k, job));
   }
-  return jobs.sort((a, b) => ORDER[a.best.label] - ORDER[b.best.label]);
+  return jobs.sort((a, b) => ORDER[a.best.label] - ORDER[b.best.label] || doubt(a.best) - doubt(b.best));
 }
 
 /** Posts often have no title. */

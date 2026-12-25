@@ -52,6 +52,10 @@ export interface FoundItem {
   id: string;
   type: ItemType;
   title: string | null;
+  /** Who shared it; posts only. */
+  author?: string | null;
+  /** The group it was found in. */
+  group?: string | null;
   company: string | null;
   place: string | null;
   date: string | null;
@@ -100,6 +104,10 @@ export interface JobStepResult {
 
 /** A found item with its board and judgement. */
 export interface JobEntry extends FoundItem {
+  /** Typed titles only: whether the post names the job, or just mentions it. */
+  match?: 'TITLE' | 'TEXT';
+  /** True when a post doesn't say where the job is, though the user asked for a place. */
+  placeUnknown?: boolean;
   board: Board;
   label: FitLabel;
   reason: string;
@@ -128,6 +136,10 @@ export interface JobSession {
   count: number;
   /** Jobs left out because they are older than the chosen range. */
   older: number;
+  /** Posts left out because they are not about the typed job titles. */
+  unrelated: number;
+  /** Posts left out because the job is in another country. */
+  abroad: number;
 }
 
 export type ExtensionRequest =
@@ -147,14 +159,14 @@ export type ExtensionRequest =
       days: number;
     }
   | { type: 'COLLECT' | 'STOP'; sessionId: string }
-  | { type: 'STEP'; sessionId: string; step: AgentStep }
+  | { type: 'STEP'; sessionId: string; step: AgentStep; result?: { read: number; good: number; old: number } }
   | { type: 'HEARTBEAT' };
 
 export type ExtensionReply =
   | { type: 'PONG'; version: string; privateAllowed: boolean }
   | { type: 'ACCESS'; allowed: Board[] }
-  | { type: 'OPENED'; deadline: number }
-  | { type: 'ITEMS'; items: FoundItem[]; atEnd: boolean; hasNextPage: boolean }
+  | { type: 'OPENED'; deadline: number; guided?: boolean }
+  | { type: 'ITEMS'; items: FoundItem[]; atEnd: boolean; hasNextPage: boolean; note?: 'NOTHING_SEEN' | 'OTHER_PAGE'; from?: string }
   | { type: 'PAUSED'; reason: string }
   | { type: 'CLOSED'; reason: string }
   | { type: 'ALIVE'; open: string[] }

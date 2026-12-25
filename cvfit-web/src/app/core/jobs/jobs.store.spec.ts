@@ -21,6 +21,7 @@ describe('JobsStore', () => {
   /** Replies per board to COLLECT/STEP, in order; then time is up. */
   let script: Partial<Record<Board, ExtensionReply[]>>;
   let step: jest.Mock;
+  let guided: boolean;
   const boards = new Map<string, Board>();
 
   const settle = async () => {
@@ -31,6 +32,7 @@ describe('JobsStore', () => {
   beforeEach(async () => {
     sent = [];
     script = {};
+    guided = false;
     boards.clear();
     pong = { type: 'PONG', version: '1', privateAllowed: true };
     access = { type: 'ACCESS', allowed: ['WUZZUF', 'INDEED', 'LINKEDIN'] };
@@ -41,7 +43,7 @@ describe('JobsStore', () => {
       if (r.type === 'CHECK_ACCESS') return access;
       if (r.type === 'OPEN') {
         boards.set(r.sessionId, r.board);
-        return { type: 'OPENED', deadline: Date.now() + 60_000 };
+        return { type: 'OPENED', deadline: Date.now() + 60_000, guided };
       }
       if (r.type === 'COLLECT' || r.type === 'STEP') {
         return script[boards.get(r.sessionId)!]?.shift() ?? { type: 'CLOSED', reason: 'TIME_UP' };
@@ -81,6 +83,16 @@ describe('JobsStore', () => {
     expect(store.options().map((o) => o.id)).toEqual(['CLAUDE', 'GEMINI']);
     store.selectOption('GEMINI');
     expect(store.consent()).toBe(false);
+  });
+
+  it('does not send the name of who posted to the AI step', async () => {
+    script.WUZZUF = [{ type: 'ITEMS', items: [foundItem('p', { type: 'POST', author: 'Sara Ali' })], atEnd: true, hasNextPage: false }];
+    store.updateChoice('WUZZUF', { selected: true });
+    store.start();
+    await settle();
+    expect(step).toHaveBeenCalled();
+    expect(JSON.stringify(step.mock.calls)).not.toContain('Sara Ali');
+    expect(store.entries()[0].author).toBe('Sara Ali');
   });
 
   it('leaves out older jobs before the AI sees them, and keeps jobs without a date', async () => {
@@ -137,6 +149,107 @@ describe('JobsStore', () => {
     expect(session('WUZZUF').message).toBe('All searches are done.');
   });
 
+  it('keeps only posts that offer the typed title, and moves on when none do', async () => {
+    const post = (id: string, text: string) => foundItem(id, { type: 'POST', title: 'WE ARE HIRING!', text });
+    const read = (...found: ReturnType<typeof post>[]): ExtensionReply => ({ type: 'ITEMS', items: found, atEnd: false, hasNextPage: true });
+    script.WUZZUF = [
+      read(post('m', 'We need a software engineer\nSkills: Java'), post('a', 'WE ARE HIRING!\n- Java Developer (Cairo)'), post('b', 'Hiring | AI Engineer')),
+      read(post('c', 'Hiring a nurse')), read(), read(post('d', 'Hiring a chef')), read(),
+    ];
+    store.setMode('TITLES');
+    store.addTerm('Senior Java developer');
+    store.useTitles();
+    store.updateChoice('WUZZUF', { selected: true, types: ['POST'] });
+    store.start();
+    await settle();
+    expect(store.entries().map((e) => [e.id, e.match, e.title])).toEqual([
+      ['m', 'TEXT', 'WE ARE HIRING!'], ['a', 'TITLE', 'Java Developer (Cairo)'],
+    ]);
+    expect(session('WUZZUF')).toMatchObject({ count: 2, unrelated: 3 });
+    expect(sent.filter((r) => r.type === 'STEP').map((r) => (r as { step: { type: string } }).step.type)).toEqual(['SCROLL', 'SCROLL', 'SCROLL', 'NEXT_PAGE', 'SCROLL']);
+  });
+
+  it('leaves out posts from other countries and marks the ones that do not say', async () => {
+    const post = (id: string, text: string) => foundItem(id, { type: 'POST', place: null, text });
+    script.WUZZUF = [{ type: 'ITEMS', atEnd: true, hasNextPage: false, items: [
+      post('x', 'Hiring a Java developer'), post('in', 'Hiring a Java developer in Pune, India'), post('eg', 'Hiring a Java developer in Cairo'),
+    ] }];
+    store.setMode('TITLES');
+    store.addTerm('Java developer');
+    store.setLocation('Egypt');
+    store.useTitles();
+    store.updateChoice('WUZZUF', { selected: true, types: ['POST'] });
+    store.start();
+    await settle();
+    expect(store.entries().map((e) => [e.id, e.placeUnknown])).toEqual([['x', true], ['eg', undefined]]);
+    expect(session('WUZZUF')).toMatchObject({ count: 2, abroad: 1, unrelated: 0 });
+  });
+
+  it('uses a date that loads late, and counts a left-out post once', async () => {
+    guided = true;
+    const post = (id: string, text: string, date: string | null) => foundItem(id, { type: 'POST', text, date });
+    const read = (...found: ReturnType<typeof post>[]): ExtensionReply => ({ type: 'ITEMS', items: found, atEnd: false, hasNextPage: true });
+    const java = 'Hiring a Java developer in Cairo';
+    script.WUZZUF = [read(post('a', java, null), post('b', java, null), post('n', 'Hiring a nurse', null)), read(post('a', java, '2 years ago'), post('b', java, '3d'), post('n', 'Hiring a nurse', '3d'))];
+    store.setMode('TITLES');
+    store.addTerm('Java developer');
+    store.setDays(7);
+    store.useTitles();
+    store.updateChoice('WUZZUF', { selected: true, types: ['POST'] });
+    store.start();
+    await settle();
+    expect(store.entries().map((e) => [e.id, e.date])).toEqual([['b', '3d']]);
+    expect(session('WUZZUF')).toMatchObject({ count: 1, older: 1, unrelated: 1 });
+  });
+
+  it('replaces a search by the link of the post, never the other way', async () => {
+    guided = true;
+    const find = 'https://www.facebook.com/search/posts/?q=x';
+    const own = 'https://www.facebook.com/groups/9/posts/55/';
+    const read = (url: string): ExtensionReply => ({ type: 'ITEMS', items: [foundItem('p', { url })], atEnd: false, hasNextPage: true });
+    script.WUZZUF = [read(find), read(own), read(find)];
+    store.updateChoice('WUZZUF', { selected: true });
+    store.start();
+    await settle();
+    expect(store.entries().map((e) => e.url)).toEqual([own]);
+    expect(step).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells the extension how good each page was', async () => {
+    guided = true;
+    const post = (id: string, text: string, over = {}) => foundItem(id, { type: 'POST', place: null, text, ...over });
+    const java = 'Hiring a Java developer';
+    script.WUZZUF = [
+      { type: 'ITEMS', atEnd: false, hasNextPage: true, from: 'Java Jobs Egypt', items: [
+        post('a', java, { group: 'Java Jobs Egypt' }), post('b', java), post('c', java, { date: '2 years ago' }), post('d', 'Hiring a nurse in Cairo'), post('e', `${java} in Pune`),
+      ] },
+      { type: 'ITEMS', atEnd: true, hasNextPage: false, items: [] },
+    ];
+    store.setMode('TITLES');
+    store.addTerm('Java developer');
+    store.setLocation('Egypt');
+    store.setDays(7);
+    store.useTitles();
+    store.updateChoice('WUZZUF', { selected: true, types: ['POST'] });
+    store.start();
+    await settle();
+    expect(sent.find((r) => r.type === 'STEP')).toMatchObject({ result: { read: 5, good: 1, old: 1 } });
+    expect(store.entries().map((e) => [e.id, e.placeUnknown])).toEqual([['a', undefined], ['b', true]]);
+  });
+
+  it('lets the extension choose the pages in a guided search', async () => {
+    guided = true;
+    const read = (id: string | null, atEnd = false): ExtensionReply => ({ type: 'ITEMS', items: id ? [foundItem(id)] : [], atEnd, hasNextPage: !atEnd });
+    script.WUZZUF = [read('a'), read(null), read(null), read(null), read(null), read('b', true)];
+    store.updateChoice('WUZZUF', { selected: true });
+    store.start();
+    await settle();
+    await settle();
+    expect(sent.filter((r) => r.type === 'STEP').map((r) => (r as { step: { type: string } }).step.type)).toEqual(Array(5).fill('SCROLL'));
+    expect(step).toHaveBeenCalledTimes(2);
+    expect(session('WUZZUF')).toMatchObject({ status: 'DONE', count: 2 });
+  });
+
   it('only reads in assisted mode when titles are typed', async () => {
     script.LINKEDIN = [items('a'), items('b')];
     store.setMode('TITLES');
@@ -148,6 +261,16 @@ describe('JobsStore', () => {
     expect(store.entries()).toHaveLength(2);
     expect(sent.some((r) => r.type === 'STEP')).toBe(false);
     expect(step).not.toHaveBeenCalled();
+  });
+
+  it('says when nothing can be read in a window the user controls', async () => {
+    script.LINKEDIN = [{ type: 'ITEMS', items: [], atEnd: true, hasNextPage: false, note: 'OTHER_PAGE' }];
+    store.updateChoice('LINKEDIN', { selected: true });
+    const seen: string[] = [];
+    Object.assign(store, { delay: async () => void seen.push(session('LINKEDIN').message) });
+    store.start();
+    await settle();
+    expect(seen[0]).toContain('not a search page');
   });
 
   it('starts over when the way to search changes, and needs consent again after an AI change', () => {
