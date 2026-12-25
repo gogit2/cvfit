@@ -1,9 +1,9 @@
-import { Board, ItemType } from '../types';
+import { Board, Group, ItemType } from '../types';
 
 export interface SearchQuery {
   term: string;
   location: string;
-  /** Posted in the last N days; 0 is any time. Boards without such a search return everything; CVFit checks dates again. */
+  /** Posted in the last N days, at most 90. Boards without such a search return everything; CVFit checks dates again. */
   days: number;
   /** 0-based result page. */
   page: number;
@@ -15,6 +15,8 @@ export interface BoardRules {
   host: string;
   types: ItemType[];
   paged: boolean;
+  /** How many "pages" a post search has: each one asks for the same job in other words. */
+  postPages?: number;
   searchUrl(q: SearchQuery): string;
   /** Pages the reader may look at. Messages, profiles and settings are never matched. */
   readable: RegExp;
@@ -22,6 +24,24 @@ export interface BoardRules {
   itemId(url: URL, type: ItemType): string | null;
   /** The item's clean public link, without tracking data. */
   itemUrl(id: string, url: URL, type: ItemType): string;
+  /** Search for a post that shows no link of its own, by its first words. */
+  findPost?(words: string): string;
+  /** Pages besides the search that show the user job posts. Read in tabs of the same window, in automatic mode only. */
+  feeds?: {
+    groupPosts: string;
+    home: string;
+    myGroups: string;
+    /** Same as typing in the search box of one group. */
+    groupSearch(id: string, term: string): string;
+    /** One group, newest posts first. */
+    newestInGroup(id: string): string;
+    /** Public groups by name. */
+    findGroups(words: string): string;
+    /** Search in the posts of all the user's groups. */
+    allGroupsSearch(q: SearchQuery): string;
+    /** Search in an exact period. */
+    datedSearch(q: SearchQuery, now: Date): string;
+  };
   /** Path of a company link inside an ad card. */
   companyPath?: RegExp;
 }
@@ -30,10 +50,92 @@ const enc = encodeURIComponent;
 
 /** Wuzzuf has fixed periods: the smallest one that covers the range. */
 const wuzzufDate = (days: number): string =>
-  days ? `&${enc('filters[post_date][0]')}=${days <= 7 ? 'within_1_week' : 'within_1_month'}` : '';
+  days <= 30 ? `&${enc('filters[post_date][0]')}=${days <= 7 ? 'within_1_week' : 'within_1_month'}` : '';
 /** Indeed's longest period is 14 days. */
-const indeedDate = (days: number): string => (days && days <= 14 ? `&fromage=${days}` : '');
-const linkedInDate = (days: number): string => (days ? `&f_TPR=r${days * 86_400}` : '');
+const indeedDate = (days: number): string => (days <= 14 ? `&fromage=${days}` : '');
+const linkedInDate = (days: number): string => `&f_TPR=r${days * 86_400}`;
+
+const linkedInPostDate = (days: number): string =>
+  `${days <= 30 ? `&datePosted=${enc(`"past-${days <= 1 ? '24h' : days <= 7 ? 'week' : 'month'}"`)}` : ''}&sortBy=${enc('"date_posted"')}`;
+/** The filters next to Facebook's search results, as its own links write them. */
+const facebookFilter = (filters: Record<string, [name: string, args: string]>): string => {
+  const all = Object.entries(filters).map(([key, [name, args]]) => [`${key}:0`, JSON.stringify({ name, args })]);
+  return all.length ? `&filters=${enc(btoa(JSON.stringify(Object.fromEntries(all))))}` : '';
+};
+const RECENT: Record<string, [string, string]> = { recent_posts: ['recent_posts', ''] };
+const facebookPeriod = (days: number, now: Date): Record<string, [string, string]> => {
+  const from = new Date(now.getFullYear(), now.getMonth(), now.getDate() - days);
+  const part = (d: Date, name: string) => ({
+    [`${name}_year`]: `${d.getFullYear()}`,
+    [`${name}_month`]: `${d.getFullYear()}-${d.getMonth() + 1}`,
+    [`${name}_day`]: `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`,
+  });
+  return { rp_creation_time: ['creation_time', JSON.stringify({ ...part(from, 'start'), ...part(now, 'end') })] };
+};
+/** Facebook's filters change; a filtered search that shows nothing is tried once without them. */
+export function withoutFilters(url: string): string | null {
+  const u = new URL(url);
+  if (!u.searchParams.has('filters')) return null;
+  u.searchParams.delete('filters');
+  return u.href;
+}
+
+/** Arabic name of a country, and how its groups and posts call it. */
+const ARAB_PLACES: readonly [string, RegExp][] = [
+  ['مصر', /egypt|cairo|giza|alexandria|\beg\b|مصر|القاهرة|الجيزة|الاسكندرية|الإسكندرية/i],
+  ['السعودية', /saudi|\bksa\b|riyadh|jeddah|dammam|khobar|السعودية|الرياض|جدة/i],
+  ['الإمارات', /emirates|\buae\b|dubai|abu dhabi|sharjah|الإمارات|الامارات|دبي|أبو ظبي|ابوظبي/i],
+  ['قطر', /qatar|doha|قطر|الدوحة/i],
+  ['الكويت', /kuwait|الكويت/i],
+  ['البحرين', /bahrain|manama|البحرين/i],
+  ['سلطنة عمان', /\boman\b|muscat|سلطنة عمان|مسقط/i],
+  ['الأردن', /jordan|amman|الأردن|الاردن/i],
+];
+
+export interface PlaceNames {
+  arabic: string | null;
+  /** Whether a name mentions the place; always true when no place was chosen. */
+  fits(name: string): boolean;
+}
+
+export function placeNames(location: string): PlaceNames {
+  const known = ARAB_PLACES.filter(([, re]) => re.test(location));
+  const parts = words(location).filter((w) => w !== 'remote');
+  return {
+    arabic: known[0]?.[0] ?? null,
+    fits: (name) => parts.length === 0 || known.some(([, re]) => re.test(name)) || words(name).some((w) => parts.includes(w)),
+  };
+}
+const POST_PAGES = 4;
+/** People announce the same job in different words, so one search misses most of it. */
+function postQuery({ term, location, page }: SearchQuery): string {
+  const { arabic } = placeNames(location);
+  const phrases = [`hiring ${term}`, `${term} job vacancy`, arabic ? `مطلوب ${term}` : `${term} wanted`, `we are looking for ${term}`];
+  const place = arabic && page % POST_PAGES === 2 ? arabic : location;
+  return `${phrases[page % POST_PAGES]} ${place}`.trim();
+}
+
+/** Every search for these titles, the first wording of each title first. */
+export function allSearches(board: Board, q: Omit<SearchQuery, 'term' | 'page'>, terms: readonly string[]): string[] {
+  return Array.from({ length: BOARDS[board].postPages ?? 1 }, (_, page) => terms.map((term) => BOARDS[board].searchUrl({ ...q, term, page }))).flat();
+}
+
+const words = (s: string) => s.toLowerCase().split(/[^\p{L}\p{N}+#.]+/u).filter((w) => w.length > 1);
+const skillsOf = (terms: readonly string[]) => new Set(terms.flatMap(words).filter((w) => !COMMON.has(w)));
+
+const JOB_GROUP = /jobs?\b|hiring|career|vacanc|recruit|employ|opportunit|freelanc|internship|developer|engineer|programmer|software|\bit\b|وظائف|وظيفة|توظيف|شغل|فرص عمل|مطورين|مبرمجين|مهندسين/i;
+const COMMON = new Set(['senior', 'junior', 'developer', 'engineer', 'manager', 'the', 'and', 'for']);
+
+/** The user's groups that look useful for these titles, best first. */
+export function jobGroups(groups: readonly Group[], terms: readonly string[], location: string): Group[] {
+  const skills = skillsOf(terms);
+  const score = ({ name }: Group) => {
+    const named = words(name);
+    const about = (JOB_GROUP.test(name) ? 2 : 0) + (named.some((w) => skills.has(w)) ? 3 : 0);
+    return about && about + (location && placeNames(location).fits(name) ? 4 : 0);
+  };
+  return groups.map((g) => ({ g, s: score(g) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).slice(0, 12).map((x) => x.g);
+}
 
 const clean = (url: URL): string => `${url.origin}${url.pathname}`;
 const slug = (s: string): string =>
@@ -91,11 +193,12 @@ export const BOARDS: Record<Board, BoardRules> = {
     host: 'linkedin.com',
     types: ['AD', 'POST'],
     paged: true,
+    postPages: POST_PAGES,
     searchUrl: (q) =>
       q.itemType === 'POST'
-        ? `https://www.linkedin.com/search/results/content/?keywords=${enc(`hiring ${q.term} ${q.location}`.trim())}`
+        ? `https://www.linkedin.com/search/results/content/?keywords=${enc(postQuery(q))}${linkedInPostDate(q.days)}`
         : `https://www.linkedin.com/jobs/search/?keywords=${enc(q.term)}&location=${enc(q.location)}${linkedInDate(q.days)}${q.page ? `&start=${q.page * 25}` : ''}`,
-    readable: /^\/(jobs\/(search|view|collections)|jobs\/[^/]*-jobs|search\/results\/content|feed\/update)/,
+    readable: /^\/(jobs\/(search|view|collections)|jobs\/[^/]*-jobs|search\/results\/(content|all)|feed\/update)/,
     itemId: (u, type) =>
       type === 'POST'
         ? (decodeURIComponent(u.pathname).match(/(urn:li:(?:activity|ugcPost|share):\d+)/)?.[1] ??
@@ -108,24 +211,51 @@ export const BOARDS: Record<Board, BoardRules> = {
           ? `https://www.linkedin.com/feed/update/${id}/`
           : clean(u)
         : `https://www.linkedin.com/jobs/view/${id}/`,
+    findPost: (words) => `https://www.linkedin.com/search/results/content/?keywords=${enc(`"${words}"`)}`,
     companyPath: /^\/company\//,
   },
   FACEBOOK: {
     host: 'facebook.com',
     types: ['POST'],
     paged: false,
-    searchUrl: (q) => `https://www.facebook.com/search/posts/?q=${enc(`hiring ${q.term} ${q.location}`.trim())}`,
-    readable: /^\/(search\/posts|hashtag\/|groups\/[^/]+\/(search|posts|permalink)|groups\/[^/]+\/?$)/,
+    postPages: POST_PAGES,
+    searchUrl: (q) => `https://www.facebook.com/search/posts/?q=${enc(postQuery(q))}${facebookFilter(RECENT)}`,
+    feeds: {
+      groupPosts: 'https://www.facebook.com/groups/feed/',
+      home: 'https://www.facebook.com/?sk=h_chr',
+      myGroups: 'https://www.facebook.com/groups/joins/',
+      groupSearch: (id, term) =>
+        `https://www.facebook.com/groups/${enc(id)}/search/?q=${enc(term)}${facebookFilter({ rp_chrono_sort: ['chronosort', ''] })}`,
+      newestInGroup: (id) => `https://www.facebook.com/groups/${enc(id)}/?sorting_setting=CHRONOLOGICAL`,
+      findGroups: (words) => `https://www.facebook.com/search/groups/?q=${enc(words)}${facebookFilter({ public_groups: ['public_groups', ''] })}`,
+      allGroupsSearch: (q) => `https://www.facebook.com/search/posts/?q=${enc(q.term)}${facebookFilter({ ...RECENT, rp_author: ['my_groups_and_pages_posts', ''] })}`,
+      datedSearch: (q, now) => `https://www.facebook.com/search/posts/?q=${enc(postQuery(q))}${facebookFilter(facebookPeriod(q.days, now))}`,
+    },
+    readable: /^\/(?:$|home\.php$)|^\/(search\/(posts|top)|hashtag\/|groups\/[^/]+\/(search|posts|permalink)|groups\/[^/]+\/?$)/,
     itemId: (u) =>
       u.pathname.match(/\/(?:posts|permalink)\/([^/]+)/)?.[1] ??
-      (/\/(permalink|story)\.php$/.test(u.pathname) ? u.searchParams.get('story_fbid') : null),
+      u.pathname.match(/^\/(?:reel|share\/p|[^/]+\/videos)\/([^/]+)/)?.[1] ??
+      (/\/(permalink|story)\.php$/.test(u.pathname) ? u.searchParams.get('story_fbid') : null) ??
+      (/^\/photo(\/|\.php)?$/.test(u.pathname) ? u.searchParams.get('fbid') : null),
     itemUrl: (_id, u) => {
       const story = u.searchParams.get('story_fbid');
       const owner = u.searchParams.get('id');
+      const photo = u.searchParams.get('fbid');
+      if (photo) return `${clean(u)}?fbid=${enc(photo)}`;
       return story && owner ? `${clean(u)}?story_fbid=${enc(story)}&id=${enc(owner)}` : clean(u);
     },
+    findPost: (words) => `https://www.facebook.com/search/posts/?q=${enc(words)}`,
   },
 };
+
+/** Older jobs are never searched for, on any board. */
+export const MAX_DAYS = 90;
+
+/** Whether there is a page after this one. */
+export function hasPage(board: Board, type: ItemType, page: number): boolean {
+  const { paged, postPages } = BOARDS[board];
+  return type === 'POST' ? page < (postPages ?? 1) : paged;
+}
 
 export const BOARD_MATCHES: string[] = Object.values(BOARDS).map((b) => `https://*.${b.host}/*`);
 
