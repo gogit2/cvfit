@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>CVFit Job Search setup</title>
+    <style>
+      :root { color-scheme: light dark; font: 16px/1.5 system-ui, sans-serif; }
+      body { max-width: 620px; margin: 40px auto; padding: 0 16px; }
+      li { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #8886; }
+      ul { list-style: none; padding: 0; }
+      button { font: inherit; min-height: 44px; min-width: 110px; border-radius: 10px; border: 1px solid #2e5f9f; cursor: pointer; }
+    </style>
+  </head>
+  <body>
+    <h1>CVFit Job Search setup</h1>
+    <h2>1. Allow the boards you want</h2>
+    <p>CVFit reads only job pages, in the windows it opens, on the boards you allow here.</p>
+    <ul id="boards"></ul>
+    <h2>2. Allow private windows</h2>
+    <p id="private" role="status"></p>
+    <p>Then go back to CVFit.</p>
+    <script src="setup.js"></script>
+  </body>
+</html>
