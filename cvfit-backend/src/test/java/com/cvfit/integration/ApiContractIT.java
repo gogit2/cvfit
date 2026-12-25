@@ -51,12 +51,16 @@ class ApiContractIT {
         assertThat(intros).containsKeys("200", "400", "429", "502", "503");
         Map<String, Object> power = JsonPath.read(docs, "$.paths['/api/v1/power-cvs'].post.responses");
         assertThat(power).containsKeys("200", "400", "413", "415", "422", "429", "502", "503");
+        Map<String, Object> plan = JsonPath.read(docs, "$.paths['/api/v1/job-search-plans'].post.responses");
+        assertThat(plan).containsKeys("200", "400", "413", "415", "422", "429", "502", "503");
+        Map<String, Object> step = JsonPath.read(docs, "$.paths['/api/v1/job-search-steps'].post.responses");
+        assertThat(step).containsKeys("200", "400", "429", "502", "503");
 
         @SuppressWarnings("unchecked")
         Map<String, Object> contractPaths = (Map<String, Object>) contract().get("paths");
         assertThat(contractPaths).containsOnlyKeys("/analyses", "/intros", "/options", "/manual-prompts",
                 "/manual-analyses", "/manual-prompts/intro", "/manual-intros", "/power-cvs",
-                "/power-manual-prompts", "/power-manual-results");
+                "/power-manual-prompts", "/power-manual-results", "/job-search-plans", "/job-search-steps");
         for (String path : contractPaths.keySet()) {
             assertThat(paths).as("implemented: " + path).containsKey("/api/v1" + path);
         }
@@ -74,8 +78,8 @@ class ApiContractIT {
     }
 
     @Test
-    void contractVersionIncludesPowerMyCv() throws Exception {
-        assertThat(((Map<?, ?>) contract().get("info")).get("version")).isEqualTo("1.2.0");
+    void contractVersionIncludesJobSearch() throws Exception {
+        assertThat(((Map<?, ?>) contract().get("info")).get("version")).isEqualTo("1.3.0");
     }
 
     @Test
