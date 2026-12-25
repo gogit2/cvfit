@@ -11,6 +11,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { AnalysisOptionId } from '../../core/api.models';
 import { JobHandoffService } from '../../core/job-handoff.service';
 import { searchLink } from '../../core/jobs/board-links';
+import { DATE_RANGES } from '../../core/jobs/job-age';
 import { MergedJob, filterJobs, jobTitle, mergeJobs } from '../../core/jobs/job-merge';
 import { BOARD_NAMES, Board, BoardChoice, BoardInfo, FIT_NAMES, FitLabel, ItemType, JobSession } from '../../core/jobs/jobs.models';
 import { jobsSheet, jobsSheetName } from '../../core/jobs/jobs-sheet';
@@ -73,6 +74,7 @@ export class JobsPage {
   protected readonly titles = TITLES;
   protected readonly names = BOARD_NAMES;
   protected readonly labels = FIT_NAMES;
+  protected readonly ranges = DATE_RANGES;
   protected readonly whyTitles = WHY_TITLES;
   protected readonly contactNote = CONTACT_DETAILS_NOTE;
   protected readonly maxTerms = MAX_TERMS;
@@ -139,7 +141,7 @@ export class JobsPage {
       c.types.flatMap((type) =>
         this.store.terms().map((term) => ({
           label: `${BOARD_NAMES[c.board]} ${type === 'AD' ? 'job ads' : 'posts'}: ${term}`,
-          url: searchLink(c.board, type, term, this.store.location().trim()),
+          url: searchLink(c.board, type, term, this.store.location().trim(), this.store.days()),
         })),
       ),
     ),
@@ -206,6 +208,12 @@ export class JobsPage {
   }
 
   protected readonly titleOf = jobTitle;
+
+  /** Board and date. A missing date is said only when the user asked for a time range. */
+  protected boardAndDate(job: MergedJob): string {
+    const date = job.best.date ?? (this.store.days() ? 'no date shown' : null);
+    return [BOARD_NAMES[job.best.board], date].filter(Boolean).join(', ');
+  }
 
   /** Saves the jobs in the list, as filtered, to an Excel file made in the browser. */
   protected download(): void {

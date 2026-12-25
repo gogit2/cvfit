@@ -135,6 +135,25 @@ describe('JobsPage', () => {
     expect((q('jobs-download') as HTMLButtonElement).disabled).toBe(true);
   });
 
+  it('searches in the chosen time range and marks jobs without a date', async () => {
+    await create();
+    store.setCvFile(makeFile('cv.pdf'));
+    await click('jobs-consent');
+    await click('jobs-suggest');
+    const range = q('jobs-days') as HTMLSelectElement;
+    expect(range.selectedOptions[0].textContent).toBe('Any time');
+    range.value = '7';
+    range.dispatchEvent(new Event('change'));
+    await stable();
+    expect(store.days()).toBe(7);
+    expect(await axe(el)).toHaveNoViolations();
+    await click('jobs-to-boards');
+    await click('board-WUZZUF');
+    expect(fixture.componentInstance.links()[0].url).toContain('within_1_week');
+    await click('jobs-start');
+    expect(q('job')!.textContent).toContain('Wuzzuf, no date shown');
+  });
+
   it('warns before using an account, and shows assisted mode', async () => {
     await create();
     await toBoards();

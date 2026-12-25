@@ -95,6 +95,17 @@
           <mat-label>Location (optional)</mat-label>
           <input matInput maxlength="100" placeholder="Cairo" [value]="store.location()" (input)="store.setLocation(value($event))" />
         </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Posted</mat-label>
+          <select matNativeControl data-testid="jobs-days" (change)="store.setDays(+value($event))">
+            @for (r of ranges; track r.days) {
+              <option [value]="r.days" [selected]="r.days === store.days()">{{ r.label }}</option>
+            }
+          </select>
+        </mat-form-field>
+        @if (store.days()) {
+          <p class="hint">Older jobs are left out. Jobs that show no date are kept and marked.</p>
+        }
         <button
           mat-flat-button
           type="button"
@@ -228,7 +239,7 @@
             <li class="session" [attr.data-testid]="'session-' + s.board + '-' + s.itemType">
               <div class="row between">
                 <strong>{{ names[s.board] }} {{ s.itemType === 'AD' ? 'job ads' : 'posts' }}</strong>
-                <span class="hint">{{ s.count }} found{{ timeLeft(s) ? ', ' + timeLeft(s) : '' }}</span>
+                <span class="hint">{{ s.count }} found{{ s.older ? ', ' + s.older + ' older left out' : '' }}{{ timeLeft(s) ? ', ' + timeLeft(s) : '' }}</span>
               </div>
               <p class="hint" [attr.role]="s.status === 'PAUSED' ? 'alert' : 'status'">{{ s.message }}</p>
               @if (s.status === 'RUNNING' || s.status === 'OPENING') {
@@ -305,7 +316,7 @@
                       @if (whereOf(job); as where) {
                         <span class="hint" dir="auto">{{ where }}</span>
                       }
-                      <span class="hint">{{ names[job.best.board] }}{{ job.best.date ? ', ' + job.best.date : '' }}</span>
+                      <span class="hint">{{ boardAndDate(job) }}</span>
                     </button>
                   </li>
                 } @empty {
@@ -320,7 +331,7 @@
                   <button mat-button type="button" class="back-to-list" (click)="backToList()">Back to the list</button>
                   <h3 id="job-title" tabindex="-1" dir="auto">{{ titleOf(job) }}</h3>
                   <p class="hint" dir="auto">
-                    {{ whereOf(job) ? whereOf(job) + '. ' : '' }}{{ names[job.best.board] }}{{ job.best.date ? ', ' + job.best.date : '' }}
+                    {{ whereOf(job) ? whereOf(job) + '. ' : '' }}{{ boardAndDate(job) }}
                   </p>
                   <div class="why" [class.plain]="job.best.label !== 'STRONG_FIT' && job.best.label !== 'MAYBE'">
                     <strong>{{ whyTitles[job.best.label] }}</strong>
