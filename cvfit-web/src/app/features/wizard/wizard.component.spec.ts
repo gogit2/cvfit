@@ -261,6 +261,15 @@ describe('WizardComponent', () => {
     expect(TestBed.inject(JobHandoffService).take()).toBe(store.jobDescription());
   });
 
+  it('starts with the job and CV sent from job search (spec 005 US5)', () => {
+    const cv = makeFile('from-jobs.pdf');
+    TestBed.inject(JobHandoffService).set('A job from job search', cv);
+    TestBed.createComponent(WizardComponent);
+    expect(store.jobDescription()).toBe('A job from job search');
+    expect(store.cvFile()).toBe(cv);
+    expect(wizard.current()).toBe(WizardStep.UPLOAD);
+  });
+
   describe('"Fix this" (FR-006)', () => {
     async function failWith(code: Parameters<typeof toApiError>[0]): Promise<void> {
       await analyzeWithServerOption();

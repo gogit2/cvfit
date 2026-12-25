@@ -14,6 +14,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 
 import { AnalysisStore } from '../../core/analysis.store';
+import { JobHandoffService } from '../../core/job-handoff.service';
 import { STEP_TITLES, WizardStep, WizardStore } from '../../core/wizard.store';
 import { StepperComponent, StepperItem } from '../../shared/stepper/stepper.component';
 import { HeroComponent } from '../hero/hero.component';
@@ -70,6 +71,15 @@ export class WizardComponent {
 
   constructor() {
     if (this.store.optionsStatus() === 'idle') this.store.loadOptions();
+    // A job sent from job search (spec 005 US5): start fresh with it filled in.
+    const handoff = inject(JobHandoffService);
+    const jd = handoff.take();
+    const cv = handoff.takeCv();
+    if (jd) {
+      this.wizard.startOver();
+      this.store.setCvFile(cv);
+      this.store.setJobDescription(jd);
+    }
 
     let first = true;
     effect(() => {
