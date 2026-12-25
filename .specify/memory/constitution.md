@@ -187,7 +187,8 @@ them more than no tailoring at all.
 
 - The job search agent MUST act only on boards the user chose, in windows CVFit opened, after the
   user pressed Start, and MUST stop at the time limit or when the user presses Stop.
-- The agent MAY only search, scroll, open the next page, open a job, and stop. It MUST NOT apply,
+- The agent MAY only search, scroll, open the next page, open a job, and stop. While reading in
+  automatic mode it MAY unfold the "See more" of a post's own words and point at its date to get its link. It MUST NOT apply,
   message, like, post, follow, change account data or leave the chosen board.
 - The agent MUST browse at a calm, limited pace. It MUST NOT hide that it is automated, fake human
   signals to defeat bot checks, or bypass captchas, logins or blocks; it MUST pause and tell the
@@ -243,4 +244,4 @@ or hidden action can harm them directly.
 - Compliance is reviewed at each plan's Constitution Check, at each phase review point, and in
   code review.
 
-**Version**: 1.4.0 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-25
+**Version**: 1.4.1 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-26
