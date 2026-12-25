@@ -167,7 +167,7 @@ in.
 - **FR-001**: Users MUST be able to upload a PDF or Word CV and get suggested job titles, skills and
   search words that come only from that CV.
 - **FR-002**: Users MUST be able to edit the search words and add a location before starting.
-- **FR-003**: Users MUST be able to choose one or more of LinkedIn, Wuzzuf, Facebook, NaukriGulf and
+- **FR-003**: Users MUST be able to choose one or more of LinkedIn, Wuzzuf, Facebook, NaukriGulf, Bayt and
   Indeed, and choose job ads, posts or both where the board has them.
 - **FR-004**: Users MUST be able to set a time limit for each board from 1 to 30 minutes, with 5 as
   the starting value.

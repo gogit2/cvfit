@@ -9,7 +9,7 @@
   reorders what is already there, shows every change so you can accept or reject it, and gives you a
   new `.tex` file.
 - **Find jobs** (`/jobs`): CVFit suggests searches from your CV, opens the job boards you choose, and
-  lists the jobs with a fit label and the reason. Boards: Wuzzuf, Indeed, NaukriGulf, LinkedIn and
+  lists the jobs with a fit label and the reason. Boards: Wuzzuf, Indeed, NaukriGulf, Bayt, LinkedIn and
   Facebook.
 
 ![Home page: add your CV and the job ad](docs/images/home.png)
@@ -71,8 +71,8 @@ Variables set in your shell take precedence.
 | `CVFIT_RATE_POWER_PER_HOUR` | Power my CV runs (`/power-cvs`) per client IP per hour | `10` |
 | `CVFIT_JOBS_AI_MODEL` | Claude model for job search | `claude-haiku-5-5` |
 | `CVFIT_JOBS_AI_TIMEOUT_SECONDS` | AI timeout for each job search call | `30` |
-| `CVFIT_JOBS_BOARDS` | Job boards offered | `wuzzuf,indeed,naukrigulf,linkedin,facebook` |
-| `CVFIT_JOBS_AUTO_BOARDS` | Boards where CVFit searches and scrolls by itself; on the others the user does | `wuzzuf,indeed,naukrigulf,facebook` |
+| `CVFIT_JOBS_BOARDS` | Job boards offered | `wuzzuf,indeed,naukrigulf,bayt,linkedin,facebook` |
+| `CVFIT_JOBS_AUTO_BOARDS` | Boards where CVFit searches and scrolls by itself; on the others the user does | `wuzzuf,indeed,naukrigulf,bayt,facebook` |
 | `CVFIT_RATE_JOB_PLANS_PER_HOUR` | Job searches per client IP per hour | `10` |
 | `CVFIT_RATE_JOB_STEPS_PER_HOUR` | Job search AI steps per client IP per hour | `300` |
 | `CVFIT_POWER_AI_TIMEOUT_SECONDS` | AI timeout for the Power my CV rewrite step | `90` |

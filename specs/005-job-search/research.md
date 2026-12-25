@@ -70,13 +70,16 @@
   request to its search and policy pages got a 403. Its terms could not be read.
 - **Indeed (Egypt)**: robots.txt allows general pages, with many exceptions. Terms not checked.
 - **NaukriGulf**: robots.txt could not be loaded.
+- **Bayt** (checked 2026-12-26): robots.txt excludes `/en/jobs/` searches and all sort and filter settings, but not the plain
+  country pages (`/en/egypt/jobs/...-jobs/?page=2`), which CVFit uses. A plain script request got a bot check. Terms not
+  checked. The owner chose automatic mode; the user completes any check, and after 3 repeats in a row CVFit stops.
 - **Meaning**: robots.txt is written for crawlers, not for a user's own browser, but it shows what the
   boards want. This is not legal advice. Technical success does not mean permission.
 - **Decision**: a server setting per board (`CVFIT_JOBS_BOARDS`), a calm pace, and no bypassing. For
   any board that refuses automation, the fallback is **assisted mode**: the user searches and
   scrolls, and CVFit collects and judges what appears. The owner reads each board's terms, or asks
   for permission, before it is turned on for the public.
-- **Defaults**: `CVFIT_JOBS_AUTO_BOARDS=wuzzuf,indeed,naukrigulf,facebook`. LinkedIn is assisted, because
+- **Defaults**: `CVFIT_JOBS_AUTO_BOARDS=wuzzuf,indeed,naukrigulf,bayt,facebook`. LinkedIn is assisted, because
   its published rule is explicit. Facebook started as assisted too; the owner turned on automatic mode after
   being told that Facebook excludes bots and may limit or ban accounts.
 

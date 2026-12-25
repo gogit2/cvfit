@@ -12,7 +12,7 @@ Nothing here is stored on the server. CVFit keeps it in page memory only.
 ## BoardSession (page)
 | Field | Rules |
 |---|---|
-| board | WUZZUF, INDEED, NAUKRIGULF, LINKEDIN, FACEBOOK |
+| board | WUZZUF, INDEED, NAUKRIGULF, BAYT, LINKEDIN, FACEBOOK |
 | types | ADS, POSTS; at least one; POSTS only where supported |
 | mode | INCOGNITO or OWN_ACCOUNT; LinkedIn and Facebook default to INCOGNITO |
 | accountConsent | must be true for OWN_ACCOUNT |
