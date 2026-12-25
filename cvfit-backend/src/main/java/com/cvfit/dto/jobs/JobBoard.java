@@ -6,6 +6,7 @@ public enum JobBoard {
     WUZZUF(true, false),
     INDEED(true, false),
     NAUKRIGULF(true, false),
+    BAYT(true, false),
     LINKEDIN(true, true),
     FACEBOOK(false, true);
 

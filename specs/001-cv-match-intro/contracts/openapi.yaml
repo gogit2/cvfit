@@ -775,7 +775,7 @@ components:
         option: { type: string, enum: [MANUAL, OPEN_IN_CLAUDE] }
         texSource: { type: string, maxLength: 200000 }
         answer: { type: string, maxLength: 100000 }
-    JobBoard: { type: string, enum: [WUZZUF, INDEED, NAUKRIGULF, LINKEDIN, FACEBOOK] }
+    JobBoard: { type: string, enum: [WUZZUF, INDEED, NAUKRIGULF, BAYT, LINKEDIN, FACEBOOK] }
     JobSeekerProfile:
       type: object
       required: [skills, titles, languages]

@@ -68,8 +68,8 @@ cvfit:
     # boards where the agent may search and scroll by itself (the others run in assisted mode)
     model: ${CVFIT_JOBS_AI_MODEL:claude-haiku-5-5}
     ai-timeout-seconds: ${CVFIT_JOBS_AI_TIMEOUT_SECONDS:30}
-    boards: ${CVFIT_JOBS_BOARDS:wuzzuf,indeed,naukrigulf,linkedin,facebook}
-    auto-boards: ${CVFIT_JOBS_AUTO_BOARDS:wuzzuf,indeed,naukrigulf,facebook}
+    boards: ${CVFIT_JOBS_BOARDS:wuzzuf,indeed,naukrigulf,bayt,linkedin,facebook}
+    auto-boards: ${CVFIT_JOBS_AUTO_BOARDS:wuzzuf,indeed,naukrigulf,bayt,facebook}
 
 management:
   endpoints:

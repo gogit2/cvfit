@@ -1,7 +1,7 @@
 /** Job search types: specs/005-job-search/contracts (API and extension messages). */
 import { AnalysisOptionId } from '../api.models';
 
-export type Board = 'WUZZUF' | 'INDEED' | 'NAUKRIGULF' | 'LINKEDIN' | 'FACEBOOK';
+export type Board = 'WUZZUF' | 'INDEED' | 'NAUKRIGULF' | 'BAYT' | 'LINKEDIN' | 'FACEBOOK';
 export type ItemType = 'AD' | 'POST';
 export type BrowseMode = 'INCOGNITO' | 'OWN_ACCOUNT';
 export type FitLabel = 'STRONG_FIT' | 'MAYBE' | 'NO_FIT' | 'NOT_CHECKED';
@@ -10,6 +10,7 @@ export const BOARD_NAMES: Record<Board, string> = {
   WUZZUF: 'Wuzzuf',
   INDEED: 'Indeed',
   NAUKRIGULF: 'NaukriGulf',
+  BAYT: 'Bayt',
   LINKEDIN: 'LinkedIn',
   FACEBOOK: 'Facebook',
 };

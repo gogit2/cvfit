@@ -57,7 +57,7 @@ paths:
         '503': { $ref: '#/components/responses/Problem' }
 components:
   schemas:
-    JobBoard: { type: string, enum: [WUZZUF, INDEED, NAUKRIGULF, LINKEDIN, FACEBOOK] }
+    JobBoard: { type: string, enum: [WUZZUF, INDEED, NAUKRIGULF, BAYT, LINKEDIN, FACEBOOK] }
     JobSeekerProfile:
       type: object
       required: [skills, titles, languages]

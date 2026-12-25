@@ -9,6 +9,6 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 public record JobSearchProperties(
         @DefaultValue("claude-haiku-5-5") String model,
         @DefaultValue("30") int aiTimeoutSeconds,
-        @DefaultValue({"wuzzuf", "indeed", "naukrigulf", "linkedin", "facebook"}) List<String> boards,
-        @DefaultValue({"wuzzuf", "indeed", "naukrigulf", "facebook"}) List<String> autoBoards) {
+        @DefaultValue({"wuzzuf", "indeed", "naukrigulf", "bayt", "linkedin", "facebook"}) List<String> boards,
+        @DefaultValue({"wuzzuf", "indeed", "naukrigulf", "bayt", "facebook"}) List<String> autoBoards) {
 }
