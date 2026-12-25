@@ -21,4 +21,10 @@ describe('isTooOld', () => {
     expect(isTooOld(null, 1, now)).toBe(false);
     expect(isTooOld('2 years ago', 0, now)).toBe(false);
   });
+
+  it('reads the labels Facebook uses', () => {
+    const now = new Date(2026, 11, 26); // a Saturday
+    const ages = ['December 24 at 5:00 PM', 'Thursday at 3:00 PM', '2 years ago', '17 مايو 2026', '5 س', 'Yesterday at 9:15 AM'].map((d) => ageInDays(d, now));
+    expect(ages).toEqual([2, 2, 730, 223, 0, 1]);
+  });
 });

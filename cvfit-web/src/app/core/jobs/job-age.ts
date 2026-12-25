@@ -1,11 +1,13 @@
-/** Date ranges the user can choose, in days; 0 is any time. */
+/** Jobs older than this are never searched for. */
+export const MAX_DAYS = 90;
+/** Date ranges the user can choose, in days. */
 export const DATE_RANGES: readonly { days: number; label: string }[] = [
-  { days: 0, label: 'Any time' },
   { days: 1, label: 'Last 24 hours' },
   { days: 3, label: 'Last 3 days' },
   { days: 7, label: 'Last week' },
   { days: 14, label: 'Last 2 weeks' },
   { days: 30, label: 'Last month' },
+  { days: MAX_DAYS, label: 'Last 3 months' },
 ];
 
 const DAY_MS = 86_400_000;
@@ -14,11 +16,16 @@ const YESTERDAY = /\byesterday\b|أمس|امس/i;
 /** Days per unit. Order matters: "mo" before "m". */
 const UNITS: readonly [RegExp, number][] = [
   [/^(?:mo|mos|months?|شهر|شهور|أشهر|اشهر|شهرين)$/i, 30],
-  [/^(?:s|secs?|seconds?|m|mins?|minutes?|h|hrs?|hours?|ثانية|ثوان|ثواني|دقيقة|دقائق|دقيقتين|ساعة|ساعات|ساعتين)$/i, 0],
-  [/^(?:d|days?|يوم|يوما|يومًا|أيام|ايام|يومين)$/i, 1],
+  [/^(?:s|secs?|seconds?|m|mins?|minutes?|h|hrs?|hours?|س|د|ثانية|ثوان|ثواني|دقيقة|دقائق|دقيقتين|ساعة|ساعات|ساعتين)$/i, 0],
+  [/^(?:d|days?|ي|يوم|يوما|يومًا|أيام|ايام|يومين)$/i, 1],
   [/^(?:w|wks?|weeks?|أسبوع|اسبوع|أسابيع|اسابيع|أسبوعين|اسبوعين)$/i, 7],
   [/^(?:y|yrs?|years?|سنة|سنوات|سنتين|عام|عامين)$/i, 365],
 ];
+const AR_MONTHS: readonly [string, string][] = [
+  ['يناير', 'Jan'], ['فبراير', 'Feb'], ['مارس', 'Mar'], ['أبريل', 'Apr'], ['ابريل', 'Apr'], ['إبريل', 'Apr'], ['مايو', 'May'], ['يونيو', 'Jun'], ['يوليو', 'Jul'],
+  ['أغسطس', 'Aug'], ['اغسطس', 'Aug'], ['سبتمبر', 'Sep'], ['أكتوبر', 'Oct'], ['اكتوبر', 'Oct'], ['نوفمبر', 'Nov'], ['ديسمبر', 'Dec'],
+];
+const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const daysIn = (unit: string) => UNITS.find(([re]) => re.test(unit))?.[1];
 
 /**
@@ -30,6 +37,7 @@ export function ageInDays(date: string | null, now = new Date()): number | null 
   const text = (date ?? '')
     .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
     .replace(/[\u200e\u200f\u00a0]/g, ' ')
+    .replace(new RegExp(AR_MONTHS.map((m) => m[0]).join('|')), (m) => AR_MONTHS.find(([ar]) => ar === m)![1])
     .trim();
   if (!text) return null;
 
@@ -46,6 +54,8 @@ export function ageInDays(date: string | null, now = new Date()): number | null 
   if (word && single !== undefined) return /ين$/.test(word) ? single * 2 : single;
   if (NOW.test(text)) return 0;
   if (YESTERDAY.test(text)) return 1;
+  const weekday = text.match(/^(?:last\s+)?(sun|mon|tue|wed|thu|fri|sat)[a-z]*(?=$|,?\s+(?:at\s+)?\d{1,2}:)/i)?.[1];
+  if (weekday) return (now.getDay() - WEEKDAYS.indexOf(weekday.toLowerCase()) + 7) % 7 || 7;
   return monthName(text, now);
 }
 
