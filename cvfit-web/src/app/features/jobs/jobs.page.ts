@@ -10,7 +10,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 
 import { AnalysisOptionId } from '../../core/api.models';
 import { JobHandoffService } from '../../core/job-handoff.service';
-import { searchLink } from '../../core/jobs/board-links';
+import { isPostSearch, searchLink } from '../../core/jobs/board-links';
 import { DATE_RANGES } from '../../core/jobs/job-age';
 import { MergedJob, filterJobs, jobTitle, mergeJobs } from '../../core/jobs/job-merge';
 import { BOARD_NAMES, Board, BoardChoice, BoardInfo, FIT_NAMES, FitLabel, ItemType, JobSession, SearchMode } from '../../core/jobs/jobs.models';
@@ -222,10 +222,11 @@ export class JobsPage {
   }
 
   protected readonly titleOf = jobTitle;
+  protected readonly isPostSearch = isPostSearch;
 
   /** Board and date. A missing date is said only when the user asked for a time range. */
   protected boardAndDate(job: MergedJob): string {
-    const date = job.best.date ?? (this.store.days() ? 'no date shown' : null);
+    const date = job.best.date ?? 'no date shown';
     return [BOARD_NAMES[job.best.board], date].filter(Boolean).join(', ');
   }
 
@@ -243,7 +244,8 @@ export class JobsPage {
   }
 
   protected whereOf(job: MergedJob): string {
-    return [job.best.company, job.best.place].filter(Boolean).join(', ');
+    const { author, company, place } = job.best;
+    return [company ?? (author ? `Posted by ${author}` : null), place].filter(Boolean).join(', ');
   }
 
   protected open(job: MergedJob): void {

@@ -133,6 +133,10 @@
               <p class="hint">
                 @if (info(c.board)?.automatic) {
                   CVFit searches and scrolls for you.
+                  @if (c.board === 'FACEBOOK') {
+                    It looks in searches, your groups, public job groups and your home page. Only posts about jobs are taken from them.
+                    You need to be logged in.
+                  }
                 } @else {
                   You search and scroll in the window; CVFit collects and checks the jobs you pass. This site's rules
                   don't allow automatic browsing.
@@ -240,7 +244,7 @@
             <li class="session" [attr.data-testid]="'session-' + s.board + '-' + s.itemType">
               <div class="row between">
                 <strong>{{ names[s.board] }} {{ s.itemType === 'AD' ? 'job ads' : 'posts' }}</strong>
-                <span class="hint">{{ s.count }} found{{ s.older ? ', ' + s.older + ' older left out' : '' }}{{ timeLeft(s) ? ', ' + timeLeft(s) : '' }}</span>
+                <span class="hint">{{ s.count }} found{{ s.older ? ', ' + s.older + ' older left out' : '' }}{{ s.unrelated ? ', ' + s.unrelated + ' about other things left out' : '' }}{{ s.abroad ? ', ' + s.abroad + ' in other countries left out' : '' }}{{ timeLeft(s) ? ', ' + timeLeft(s) : '' }}</span>
               </div>
               <p class="hint" [attr.role]="s.status === 'PAUSED' ? 'alert' : 'status'">{{ s.message }}</p>
               @if (s.status === 'RUNNING' || s.status === 'OPENING') {
@@ -324,6 +328,12 @@
                         <span class="hint" dir="auto">{{ where }}</span>
                       }
                       <span class="hint">{{ boardAndDate(job) }}</span>
+                      @if (job.best.placeUnknown) {
+                        <span class="hint">The post doesn't say where the job is</span>
+                      }
+                      @if (job.best.match === 'TEXT') {
+                        <span class="hint">Your job title is only mentioned in the text</span>
+                      }
                     </button>
                   </li>
                 } @empty {
@@ -353,7 +363,7 @@
                   <div class="row">
                     <button mat-flat-button type="button" data-testid="job-match" (click)="match(job)">Match my CV</button>
                     <a mat-stroked-button [href]="job.best.url" target="_blank" rel="noopener noreferrer">
-                      Open on {{ names[job.best.board] }}
+                      {{ isPostSearch(job.best.url) ? 'Find on' : 'Open on' }} {{ names[job.best.board] }}
                     </a>
                     <button mat-stroked-button type="button" data-testid="job-power" (click)="power(job)">Power my CV</button>
                   </div>
@@ -405,7 +415,5 @@
       }
     </select>
   </mat-form-field>
-  @if (store.days()) {
-    <p class="hint">Older jobs are left out. Jobs that show no date are kept and marked.</p>
-  }
+  <p class="hint">Older jobs are left out. Jobs that show no date are kept and marked.</p>
 </ng-template>

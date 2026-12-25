@@ -141,7 +141,7 @@ describe('JobsPage', () => {
     await click('jobs-consent');
     await click('jobs-suggest');
     const range = q('jobs-days') as HTMLSelectElement;
-    expect(range.selectedOptions[0].textContent).toBe('Any time');
+    expect(range.selectedOptions[0].textContent).toBe('Last 3 months');
     range.value = '7';
     range.dispatchEvent(new Event('change'));
     await stable();
@@ -173,6 +173,24 @@ describe('JobsPage', () => {
     expect(q('jobs-unjudged')).not.toBeNull();
     expect(q('job-detail')!.querySelector('.why')).toBeNull();
     expect(await axe(el)).toHaveNoViolations();
+  });
+
+  it('shows who posted a post, and offers a search when it has no link', async () => {
+    collected = [{ type: 'ITEMS', items: [foundItem('p', {
+      type: 'POST', title: 'Hiring Now: .NET Developers', author: '.Net Developers Egypt', text: 'Hiring Now: .NET Developers', company: null, place: null, date: '2 days ago',
+      url: 'https://www.facebook.com/search/posts/?q=Hiring',
+    })], atEnd: false, hasNextPage: true }];
+    await create([]);
+    await click('mode-TITLES');
+    const input = q('jobs-term') as HTMLInputElement;
+    input.value = '.NET developer';
+    input.dispatchEvent(new Event('blur'));
+    await stable();
+    await click('jobs-use-titles');
+    await click('board-WUZZUF');
+    await click('jobs-start');
+    expect(q('job')!.textContent).toMatch(/Hiring Now: \.NET Developers\s*Posted by \.Net Developers Egypt\s*Wuzzuf, 2 days ago/);
+    expect(q('job-detail')!.textContent).toContain('Find on');
   });
 
   it('warns before using an account, and shows assisted mode', async () => {
