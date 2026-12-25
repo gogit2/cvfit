@@ -25,7 +25,9 @@ export type ErrorCode =
   | 'MANUAL_ANSWER_INVALID'
   | 'NOT_LATEX'
   | 'LATEX_NO_CV_CONTENT'
-  | 'LATEX_UNSAFE_TO_EDIT';
+  | 'LATEX_UNSAFE_TO_EDIT'
+  | 'INVALID_JOB_SEARCH_REQUEST'
+  | 'JOB_SEARCH_BOARD_DISABLED';
 
 export const ERROR_CODES: readonly ErrorCode[] = [
   'CV_FILE_MISSING',
@@ -49,6 +51,8 @@ export const ERROR_CODES: readonly ErrorCode[] = [
   'NOT_LATEX',
   'LATEX_NO_CV_CONTENT',
   'LATEX_UNSAFE_TO_EDIT',
+  'INVALID_JOB_SEARCH_REQUEST',
+  'JOB_SEARCH_BOARD_DISABLED',
 ];
 
 /** `reason` carried by MANUAL_ANSWER_INVALID problems. */

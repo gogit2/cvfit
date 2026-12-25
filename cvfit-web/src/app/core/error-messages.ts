@@ -67,6 +67,14 @@ export const ERROR_MESSAGES: Record<ErrorCode | ClientErrorCode, ErrorMessage> =
     message: "We couldn't safely edit this file.",
     nextStep: 'Check that it compiles (for example, no missing closing braces), then upload it again.',
   },
+  INVALID_JOB_SEARCH_REQUEST: {
+    message: "We couldn't continue this job search.",
+    nextStep: 'Start the search again.',
+  },
+  JOB_SEARCH_BOARD_DISABLED: {
+    message: "This job board isn't available on this server.",
+    nextStep: 'Choose another board.',
+  },
   RATE_LIMITED: {
     message: "You've made too many requests in a short time.",
     nextStep: 'Please wait a moment, then try again.',
