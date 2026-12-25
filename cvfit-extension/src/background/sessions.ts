@@ -1,10 +1,15 @@
-import { BOARDS, onBoard } from '../boards/boards';
-import { AgentStep, CloseReason, OpenRequest, ReaderCommand, ReaderReply, Reply } from '../types';
+import { BOARDS, hasPage, onBoard } from '../boards/boards';
+import { AgentStep, CloseReason, OpenRequest, ReaderCommand, ReaderReply, Reply, StepResult } from '../types';
+import { LOOK_MS, Page, TURN_MS, Visit, addGroups, finished, learn, plan } from './pages';
 
 export const MIN_GAP_MS = 3000;
 export const HEARTBEAT_LIMIT_MS = 20_000;
 const MAX_ITEMS = 200;
+/** Guided sessions read many pages. */
+const MAX_GUIDED_ITEMS = 600;
 const LOAD_TIMEOUT_MS = 25_000;
+/** Facebook keeps loading long after its posts can be read. */
+const GUIDED_LOAD_MS = 8000;
 
 /** Kept in memory-only browser storage because background scripts can be unloaded. Never holds job text. */
 export interface Session extends OpenRequest {
@@ -17,6 +22,11 @@ export interface Session extends OpenRequest {
   term: number;
   page: number;
   links: Record<string, string>;
+  /** Only in guided sessions: the page being read, the pages in line, and the groups already in line or read. */
+  visit?: Visit;
+  waiting?: Page[];
+  groups?: string[];
+  first?: string;
 }
 
 /** The browser features sessions need; faked in tests. */
@@ -49,23 +59,29 @@ export class Sessions {
     if (r.mode === 'INCOGNITO' && !(await this.b.privateAllowed())) return { type: 'ERROR', reason: 'NO_PRIVATE_ACCESS' };
     if (!(await this.b.siteAllowed(BOARDS[r.board].host))) return { type: 'ERROR', reason: 'NO_SITE_ACCESS' };
     if ((await this.b.load())[r.sessionId]) return { type: 'ERROR', reason: 'BAD_REQUEST' };
-    const url = BOARDS[r.board].searchUrl({ term: r.terms[0], location: r.location, days: r.days, page: 0, itemType: r.itemType });
+    const feeds = r.automatic && r.itemType === 'POST' ? BOARDS[r.board].feeds : undefined;
+    const pages = feeds ? plan({ ...r, feeds }, new Date(this.b.now())) : [];
+    const url = pages[0]?.url ?? BOARDS[r.board].searchUrl({ term: r.terms[0], location: r.location, days: r.days, page: 0, itemType: r.itemType });
     const { windowId, tabId } = await this.b.openWindow(url, r.mode === 'INCOGNITO');
+    const guided = pages.length > 0;
     const now = this.b.now();
     const deadline = now + r.minutes * 60_000;
     await this.update((all) => {
-      all[r.sessionId] = { ...r, owner, windowId, tabId, deadline, lastSeen: now, lastAction: now, term: 0, page: 0, links: {} };
+      all[r.sessionId] = { ...r, owner, windowId, tabId, deadline, lastSeen: now, lastAction: now, term: 0, page: 0, links: {},
+        ...(guided && { visit: { page: pages[0], turns: 0, good: 0 }, waiting: pages.slice(1), groups: [], first: url }),
+      };
     });
-    return { type: 'OPENED', deadline };
+    return { type: 'OPENED', deadline, guided };
   }
 
   /** Reads what is on screen without doing anything to the page. */
   async collect(owner: number, id: string): Promise<Reply> {
     const s = await this.live(owner, id);
-    return 'type' in s ? s : this.read(s, 'collect');
+    if ('type' in s) return s;
+    return s.visit ? this.turn(s, 'collect') : this.read(s, 'collect');
   }
 
-  async step(owner: number, id: string, step: AgentStep): Promise<Reply> {
+  async step(owner: number, id: string, step: AgentStep, result?: StepResult): Promise<Reply> {
     if (step.type === 'STOP') return this.stop(owner, id);
     const s = await this.live(owner, id);
     if ('type' in s) return s;
@@ -75,13 +91,19 @@ export class Sessions {
     const again = await this.live(owner, id);
     if ('type' in again) return again;
     await this.patch(id, { lastAction: this.b.now() });
+    // In a guided session the extension picks the pages; every step is one more turn.
+    if (again.visit) {
+      await this.settle(again, result);
+      const now = await this.live(owner, id);
+      return 'type' in now ? now : this.turn(now, 'scroll');
+    }
     switch (step.type) {
       case 'SCROLL':
         return this.read(again, 'scroll');
       case 'SEARCH':
         return step.termIndex < s.terms.length ? this.goTo(again, step.termIndex, 0) : { type: 'ERROR', reason: 'BAD_REQUEST' };
       case 'NEXT_PAGE':
-        return BOARDS[s.board].paged ? this.goTo(again, s.term, s.page + 1) : { type: 'ERROR', reason: 'BAD_REQUEST' };
+        return hasPage(s.board, s.itemType, s.page + 1) ? this.goTo(again, s.term, s.page + 1) : { type: 'ERROR', reason: 'BAD_REQUEST' };
       case 'OPEN_JOB':
         return this.openJob(again, step.itemId);
     }
@@ -119,6 +141,68 @@ export class Sessions {
     }
   }
 
+  /** After CVFit judged the last posts: stay, or go to the next page in line. */
+  private async settle(s: Session, result?: StepResult): Promise<void> {
+    let visit = structuredClone(s.visit!);
+    if (visit.turns === 0) return;
+    const verdict = result ?? { read: 0, good: 0, old: 0 };
+    visit.good += verdict.good;
+    const waiting = learn(structuredClone(s.waiting!), visit, verdict, { ...s, feeds: BOARDS[s.board].feeds! });
+    if (finished(visit, verdict)) {
+      const page = waiting.shift();
+      if (page) {
+        await this.b.go(s.tabId, page.url);
+        visit = { page, turns: 0, good: 0 };
+      } else {
+        visit.over = true;
+      }
+    }
+    await this.patch(s.sessionId, { visit, waiting });
+  }
+
+  /** Reads the page: a short look when it is new, longer when it was worth staying. */
+  private async turn(s: Session, cmd: 'collect' | 'scroll'): Promise<Reply> {
+    const visit = structuredClone(s.visit!);
+    if (visit.over) return { type: 'ITEMS', items: [], atEnd: true, hasNextPage: false };
+    const { kind, group } = visit.page;
+    const lists = kind === 'MY_GROUPS' || kind === 'FIND_GROUPS';
+    const url = await this.b.loadedUrl(s.tabId, GUIDED_LOAD_MS);
+    if (!(await this.b.load())[s.sessionId]) return this.closedReply(s.sessionId);
+    if (!onBoard(s.board, url)) return { type: 'PAUSED', reason: 'LEFT_BOARD' };
+    const seen = Object.keys(s.links);
+    const reply = await this.b.read(
+      s.tabId,
+      lists
+        ? { cmd: 'groups', board: s.board }
+        : { cmd, board: s.board, itemType: s.itemType, seen, expand: true, ms: visit.turns === 0 ? LOOK_MS : TURN_MS },
+    );
+    if (!(await this.b.load())[s.sessionId]) return this.closedReply(s.sessionId);
+    // One page that can't be read is no reason to stop, unless it is the first.
+    if (!reply && seen.length === 0 && visit.page.url === s.first) return { type: 'ERROR', reason: 'PAGE_UNREADABLE' };
+    if (reply && reply.state !== 'OK') return { type: 'PAUSED', reason: reply.state };
+
+    const items = (reply?.items ?? [])
+      .filter((i) => onBoard(s.board, i.url))
+      .slice(0, Math.max(0, MAX_GUIDED_ITEMS - seen.length))
+      .map((i) => (group ? { ...i, group: group.name } : i));
+    const waiting = structuredClone(s.waiting!);
+    const groups = [...s.groups!];
+    if (lists) addGroups(waiting, groups, reply?.groups ?? [], visit, { ...s, feeds: BOARDS[s.board].feeds! });
+    // The first read only shows that the page works; a page is judged after its first turn.
+    if (cmd === 'scroll') {
+      visit.turns++;
+      visit.last = { ended: !reply || reply.atEnd || reply.onPage === 0, empty: !!reply && !lists && reply.onPage === 0 };
+    }
+    await this.update((all) => {
+      const cur = all[s.sessionId];
+      if (!cur) return;
+      for (const i of items) cur.links[i.id] = i.url;
+      Object.assign(cur, { visit, waiting, groups });
+    });
+    const from = group?.name ?? { SEARCH: 'Facebook search', FEED: visit.page.url === BOARDS[s.board].feeds!.home ? 'your home page' : 'your groups', GROUP: 'a group', MY_GROUPS: 'the list of your groups', FIND_GROUPS: 'public groups' }[kind];
+    return { type: 'ITEMS', items, atEnd: false, hasNextPage: true, from };
+  }
+
   private async goTo(s: Session, term: number, page: number): Promise<Reply> {
     await this.b.go(s.tabId, BOARDS[s.board].searchUrl({ term: s.terms[term], location: s.location, days: s.days, page, itemType: s.itemType }));
     await this.patch(s.sessionId, { term, page });
@@ -133,7 +217,7 @@ export class Sessions {
       const at = await this.b.loadedUrl(tab, LOAD_TIMEOUT_MS);
       const reply = onBoard(s.board, at) ? await this.b.read(tab, { cmd: 'detail', board: s.board, itemId, url }) : null;
       // A job page that can't be read is not a reason to stop the search.
-      return { type: 'ITEMS', items: reply?.state === 'OK' ? reply.items : [], atEnd: false, hasNextPage: BOARDS[s.board].paged };
+      return { type: 'ITEMS', items: reply?.state === 'OK' ? reply.items : [], atEnd: false, hasNextPage: hasPage(s.board, s.itemType, s.page + 1) };
     } finally {
       await this.b.closeTab(tab);
     }
@@ -144,7 +228,7 @@ export class Sessions {
     if (!(await this.b.load())[s.sessionId]) return this.closedReply(s.sessionId);
     if (!onBoard(s.board, url)) return { type: 'PAUSED', reason: 'LEFT_BOARD' };
     const seen = Object.keys(s.links);
-    const reply = await this.b.read(s.tabId, { cmd, board: s.board, itemType: s.itemType, seen });
+    const reply = await this.b.read(s.tabId, { cmd, board: s.board, itemType: s.itemType, seen, expand: s.automatic && s.itemType === 'POST' });
     if (!(await this.b.load())[s.sessionId]) return this.closedReply(s.sessionId);
     if (!reply) return { type: 'ERROR', reason: 'PAGE_UNREADABLE' };
     if (reply.state !== 'OK') return { type: 'PAUSED', reason: reply.state };
@@ -153,7 +237,10 @@ export class Sessions {
       const cur = all[s.sessionId];
       if (cur) for (const i of items) cur.links[i.id] = i.url;
     });
-    return { type: 'ITEMS', items, atEnd: reply.atEnd || reply.onPage === 0, hasNextPage: BOARDS[s.board].paged && reply.onPage > 0 };
+    return {
+      type: 'ITEMS', items, atEnd: reply.atEnd || reply.onPage === 0, hasNextPage: hasPage(s.board, s.itemType, s.page + 1) && (reply.onPage > 0 || s.itemType === 'POST'),
+      ...(reply.onPage === 0 && { note: reply.otherPage ? 'OTHER_PAGE' : 'NOTHING_SEEN' }),
+    };
   }
 
   /** The session if it may still act; otherwise the reply that says why not. */

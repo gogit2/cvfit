@@ -14,13 +14,14 @@ describe('parseRequest', () => {
     });
   });
 
-  it('treats a missing date range as any time', () => {
+  it('never goes back more than 90 days', () => {
     const { days: _days, ...old } = open;
-    expect(parseRequest(old)).toEqual({ ...open, days: 0 });
+    expect(parseRequest(old)).toEqual({ ...open, days: 90 });
+    expect(parseRequest({ ...open, days: 0 })).toEqual({ ...open, days: 90 });
   });
 
   it.each([
-    { ...open, days: 31 }, { ...open, days: -1 }, { ...open, days: 1.5 }, { ...open, days: '7' },
+    { ...open, days: 91 }, { ...open, days: -1 }, { ...open, days: 1.5 }, { ...open, days: '7' },
     null, 'PING', { type: 'CLICK' }, { type: 'STEP', sessionId: 's1', step: { type: 'APPLY' } },
     { type: 'STEP', sessionId: 's1', step: { type: 'SEARCH', termIndex: 'java' } }, { type: 'STOP', sessionId: '../x' },
     { ...open, board: 'EVIL' }, { ...open, board: 'toString' }, { ...open, minutes: 31 }, { ...open, minutes: NaN },

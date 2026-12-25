@@ -60,7 +60,7 @@ export type PageRequest =
 export type Reply =
   | { type: 'PONG'; version: string; privateAllowed: boolean }
   | { type: 'ACCESS'; allowed: Board[] }
-  | { type: 'OPENED'; deadline: number; guided?: boolean }
+  | { type: 'OPENED'; deadline: number; guided: boolean }
   | { type: 'ITEMS'; items: FoundItem[]; atEnd: boolean; hasNextPage: boolean; note?: PageNote; from?: string }
   | { type: 'PAUSED'; reason: PauseReason }
   | { type: 'CLOSED'; reason: CloseReason }

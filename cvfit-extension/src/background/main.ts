@@ -85,7 +85,7 @@ async function handle(owner: number, m: PageRequest): Promise<Reply> {
     case 'COLLECT':
       return sessions.collect(owner, m.sessionId);
     case 'STEP':
-      return sessions.step(owner, m.sessionId, m.step);
+      return sessions.step(owner, m.sessionId, m.step, m.result);
     case 'STOP':
       return sessions.stop(owner, m.sessionId);
     case 'HEARTBEAT':

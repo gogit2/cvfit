@@ -1,5 +1,5 @@
-import { isBoard, BOARDS } from '../boards/boards';
-import { AgentStep, PageRequest } from '../types';
+import { isBoard, BOARDS, MAX_DAYS } from '../boards/boards';
+import { AgentStep, PageRequest, StepResult } from '../types';
 
 const isText = (v: unknown, max: number): v is string => typeof v === 'string' && v.length <= max;
 const isId = (v: unknown): v is string => typeof v === 'string' && /^[\w-]{1,64}$/.test(v);
@@ -20,10 +20,12 @@ export function parseRequest(raw: unknown): PageRequest | null {
       return isId(m['sessionId']) ? { type: m['type'], sessionId: m['sessionId'] } : null;
     case 'STEP': {
       const step = parseStep(m['step']);
-      return isId(m['sessionId']) && step ? { type: 'STEP', sessionId: m['sessionId'], step } : null;
+      const result = parseResult(m['result']);
+      return isId(m['sessionId']) && step ? { type: 'STEP', sessionId: m['sessionId'], step, ...(result && { result }) } : null;
     }
     case 'OPEN': {
-      const { sessionId, board, itemType, mode, minutes, automatic, terms, location, days = 0 } = m;
+      const { sessionId, board, itemType, mode, minutes, automatic, terms, location, days: range } = m;
+      const days = range || MAX_DAYS;
       if (
         !isId(sessionId) ||
         !isBoard(board) ||
@@ -39,7 +41,7 @@ export function parseRequest(raw: unknown): PageRequest | null {
         !terms.every((t) => isText(t, 80) && t.trim().length >= 2) ||
         !isText(location, 100) ||
         !Number.isInteger(days) ||
-        !((days as number) >= 0 && (days as number) <= 30)
+        !((days as number) >= 1 && (days as number) <= MAX_DAYS)
       ) {
         return null;
       }
@@ -48,6 +50,12 @@ export function parseRequest(raw: unknown): PageRequest | null {
     default:
       return null;
   }
+}
+
+function parseResult(raw: unknown): StepResult | null {
+  const { read, good, old } = (raw ?? {}) as Record<string, unknown>;
+  const isCount = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 1000;
+  return isCount(read) && isCount(good) && isCount(old) ? { read, good, old } : null;
 }
 
 function parseStep(raw: unknown): AgentStep | null {
