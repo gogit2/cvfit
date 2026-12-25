@@ -121,7 +121,11 @@ own AI and paste the answer) → review changes → download `<name>-powered.tex
 
 Results work like an inbox: the list is on the left and the chosen job is on the right, with why it
 fits and a quote from the ad. Filter by Strong fit, Maybe or No fit, open the job on its board, or
-send it to Match my CV or Power my CV. Results are cleared when you refresh or close the page.
+send it to Match my CV or Power my CV.
+
+**Download Excel** saves the jobs in the list, as filtered, with columns to follow your applications:
+Status, Applied on and Notes. The file is made in your browser. Results are cleared when you refresh or
+close the page, so download them first if you want to keep them.
 
 - Needs the CVFit extension (see `cvfit-extension/README.md`) and `claude` or `gemini` in
   `CVFIT_OPTIONS_ENABLED`. The local model is too slow for this.

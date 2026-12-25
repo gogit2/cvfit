@@ -44,7 +44,8 @@ import { MatButtonModule } from '@angular/material/button';
         <li>The CVFit extension reads only job pages, in the windows it opens, on the boards you allow. It never reads
           your messages, passwords or cookies.</li>
         <li>The job boards see your visits like any other visit. If you use your own account, the board may limit or ban it.</li>
-        <li>Your searches and results are cleared when you refresh or close the page.</li>
+        <li>Your searches and results are cleared when you refresh or close the page.
+          If you download them, the Excel file is made in your browser and saved only on your device.</li>
       </ul>
       <h2>No account, no history</h2>
       <p>You don't need to sign in, and CVFit does not keep a history of your analyses.</p>
