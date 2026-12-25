@@ -1,15 +1,32 @@
 # CVFit
 
-**Make your CV fit the job.** Upload a CV (PDF or Word .docx) and paste a job description; CVFit
-shows an explainable match score, the requirements your CV already meets (with the exact CV line
-as evidence), the gaps, truthful improvement suggestions, missing keywords, and a short recruiter
-intro paragraph you can tailor, regenerate and copy.
+**Make your CV fit the job.** CVFit does three things:
 
-**Power my CV** (`/power`): upload your CV's LaTeX source (`.tex`) and a job description; CVFit
-rewords, reorders and surfaces what is already in your CV to match the job, shows every change
-(before/after, the requirement it targets, the CV evidence behind it) so you can accept or reject
-it, and gives you a tailored `.tex` to download. It keeps the LaTeX structure, never adds skills or
-facts you don't have, and builds the new file in your browser.
+- **Match my CV** (`/`): add your CV (PDF or Word) and a job ad. You get an explained match score,
+  the requirements you meet with the CV line that proves each one, the gaps, missing keywords,
+  honest suggestions, and a short intro for the recruiter.
+- **Power my CV** (`/power`): add your CV's LaTeX source (`.tex`) and a job ad. CVFit rewords and
+  reorders what is already there, shows every change so you can accept or reject it, and gives you a
+  new `.tex` file.
+- **Find jobs** (`/jobs`): CVFit suggests searches from your CV, opens the job boards you choose, and
+  lists the jobs with a fit label and the reason. Boards: Wuzzuf, Indeed, NaukriGulf, LinkedIn and
+  Facebook.
+
+![Home page: add your CV and the job ad](docs/images/home.png)
+
+![Find jobs: the job list on the left, the chosen job on the right](docs/images/jobs.png)
+
+<details>
+<summary>More pictures</summary>
+
+![Match result](docs/images/match.png)
+
+![Find jobs in dark mode](docs/images/jobs-dark.png)
+
+</details>
+
+The pictures use made-up jobs and CVs. The app works on phones and in light and dark mode, but
+Find jobs needs a desktop browser with the extension.
 
 CVFit never invents skills or experience, keeps nothing (no accounts, no history), and never logs
 CV or job description content. See the [constitution](.specify/memory/constitution.md).
@@ -23,7 +40,8 @@ CV or job description content. See the [constitution](.specify/memory/constituti
 | `specs/001-cv-match-intro/` | Spec, plan, contracts (the merged API contract), tasks for v1 |
 | `specs/004-power-my-cv/` | Spec, plan, contracts, tasks for Power my CV |
 | `cvfit-extension/` | Browser extension for job search (Firefox first, then Chrome and Edge) |
-| `specs/005-job-search/` | Spec, plan, contracts, tasks for job search |
+| `specs/005-job-search/` | Spec, plan, contracts, tasks for job search, and `progress.md` (what is left) |
+| `design/ui-options/` | UI designs that were considered; the app uses `7T6.png` (teal and sand) |
 
 ## Prerequisites
 
@@ -60,7 +78,7 @@ backend loads it on startup. Variables set in your shell take precedence.
 | `CVFIT_POWER_AI_TIMEOUT_SECONDS` | AI timeout for the Power my CV rewrite step | `90` |
 | `CVFIT_POWER_MAX_SEGMENTS` | Most CV text pieces sent for tailoring; the rest stay unchanged | `150` |
 | `CVFIT_OPTIONS_ENABLED` / `CVFIT_OPTIONS_DEFAULT` | Offered analysis options / preselected one | `claude,manual,open-in-claude` / first enabled |
-| `GEMINI_API_KEY`, `CVFIT_GEMINI_MODEL`, `CVFIT_GEMINI_TRAINING_USE` | Gemini option | none, `gemini-3.6-flash` (unverified), `true` |
+| `GEMINI_API_KEY`, `CVFIT_GEMINI_MODEL`, `CVFIT_GEMINI_TRAINING_USE` | Gemini option | none, `gemini-3.6-flash`, `true` |
 
 ## Analysis options
 
@@ -96,14 +114,21 @@ own AI and paste the answer) → review changes → download `<name>-powered.tex
 
 ## Find jobs
 
-Open `/jobs`: upload your CV, edit the suggested searches, choose boards, a time limit and a private
-window or your own account. Each board opens in its own window, and CVFit lists the jobs that fit.
+1. Upload your CV and agree to how it is used.
+2. Edit the suggested search words and add a place.
+3. Choose the boards, a time limit for each (1 to 30 minutes), and a private window or your own account.
+4. Each board opens in its own window. Jobs appear in CVFit as they are found; you can stop any time.
+
+Results work like an inbox: the list is on the left and the chosen job is on the right, with why it
+fits and a quote from the ad. Filter by Strong fit, Maybe or No fit, open the job on its board, or
+send it to Match my CV or Power my CV. Results are cleared when you refresh or close the page.
 
 - Needs the CVFit extension (see `cvfit-extension/README.md`) and `claude` or `gemini` in
   `CVFIT_OPTIONS_ENABLED`. The local model is too slow for this.
 - It only searches, scrolls and opens jobs. It never applies, messages or posts, and it pauses at a
   login or captcha.
 - LinkedIn and Facebook run in assisted mode: you search and scroll, CVFit collects and checks.
+- Job search is new: it has been tested with fake job boards, not yet with the real ones.
 - **Before you offer this to other people, check each board's terms.** Some boards restrict automatic
   browsing; see `specs/005-job-search/research.md`.
 
@@ -131,7 +156,17 @@ cd cvfit-web
 npm ci
 npm test                   # Jest
 npm start
+
+# Browser extension, only for Find jobs
+cd cvfit-extension
+npm ci
+npm test                   # Vitest
+npm run build              # creates dist/firefox and dist/chrome
 ```
+
+To load the extension in Firefox, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary
+Add-on** and pick `cvfit-extension/dist/firefox/manifest.json`. Then allow it in private windows and
+allow the boards you want. Firefox removes it when you close the browser.
 
 Live AI smoke/benchmark (costs real API calls; checks SC-001, SC-002, SC-008):
 
