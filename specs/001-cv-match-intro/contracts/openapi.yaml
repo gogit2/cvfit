@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: CVFit API
-  version: 1.2.0
+  version: 1.3.0
   description: >
     Stateless API for CV-to-job matching and recruiter intro generation.
     Nothing is stored; CV and job description content is never logged.
@@ -332,6 +332,54 @@ paths:
         '415': { $ref: '#/components/responses/Problem' }
         '422': { $ref: '#/components/responses/Problem' }
         '429': { $ref: '#/components/responses/Problem' }
+  /job-search-plans:
+    post:
+      operationId: createJobSearchPlan
+      summary: Suggest search words from a CV
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [cvFile, consent]
+              properties:
+                cvFile: { type: string, format: binary, description: 'PDF or DOCX, max 5 MB' }
+                consent: { type: boolean }
+                option: { type: string, enum: [CLAUDE, GEMINI] }
+                trainingConsent: { type: boolean }
+      responses:
+        '200':
+          description: Suggested plan and enabled boards
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SearchPlan' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '413': { $ref: '#/components/responses/Problem' }
+        '415': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '502': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
+  /job-search-steps:
+    post:
+      operationId: createJobSearchStep
+      summary: Judge a batch of items and choose the next allowed step
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/JobStepRequest' }
+      responses:
+        '200':
+          description: Checked judgements and next step
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JobStepResult' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '502': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
 components:
   responses:
     Problem:
@@ -378,6 +426,8 @@ components:
             - NOT_LATEX                  # 415 (004)
             - LATEX_NO_CV_CONTENT        # 422 (004)
             - LATEX_UNSAFE_TO_EDIT       # 422 (004)
+            - INVALID_JOB_SEARCH_REQUEST # 400
+            - JOB_SEARCH_BOARD_DISABLED  # 400
             - RATE_LIMITED               # 429
             - AI_INVALID_OUTPUT          # 502 (after retries)
             - AI_UNAVAILABLE             # 503
@@ -696,3 +746,85 @@ components:
         option: { type: string, enum: [MANUAL, OPEN_IN_CLAUDE] }
         texSource: { type: string, maxLength: 200000 }
         answer: { type: string, maxLength: 100000 }
+    JobBoard: { type: string, enum: [WUZZUF, INDEED, NAUKRIGULF, LINKEDIN, FACEBOOK] }
+    JobSeekerProfile:
+      type: object
+      required: [skills, titles, languages]
+      properties:
+        headline: { type: string, nullable: true, maxLength: 200 }
+        totalYearsExperience: { type: number, nullable: true, minimum: 0, maximum: 60 }
+        skills: { type: array, maxItems: 80, items: { type: string, maxLength: 100 } }
+        titles: { type: array, maxItems: 10, items: { type: string, maxLength: 200 } }
+        languages: { type: array, maxItems: 15, items: { type: string, maxLength: 100 } }
+    SearchPlan:
+      type: object
+      required: [profile, searchTerms, boards]
+      properties:
+        profile: { $ref: '#/components/schemas/JobSeekerProfile' }
+        searchTerms: { type: array, maxItems: 6, items: { type: string, minLength: 2, maxLength: 80 } }
+        boards:
+          type: array
+          items:
+            type: object
+            required: [board, supportsAds, supportsPosts, automatic]
+            properties:
+              board: { $ref: '#/components/schemas/JobBoard' }
+              automatic: { type: boolean, description: 'false = assisted mode: the user searches and scrolls' }
+              supportsAds: { type: boolean }
+              supportsPosts: { type: boolean }
+    JobStepItem:
+      type: object
+      description: Text read from the page. Links stay in the browser.
+      required: [id, type, text]
+      properties:
+        id: { type: string, maxLength: 200 }
+        type: { type: string, enum: [AD, POST] }
+        title: { type: string, nullable: true, maxLength: 300 }
+        company: { type: string, nullable: true, maxLength: 200 }
+        place: { type: string, nullable: true, maxLength: 200 }
+        date: { type: string, nullable: true, maxLength: 100 }
+        text: { type: string, minLength: 1, maxLength: 2000 }
+    AgentStep:
+      type: object
+      required: [type]
+      properties:
+        type: { type: string, enum: [SEARCH, SCROLL, NEXT_PAGE, OPEN_JOB, STOP] }
+        termIndex: { type: integer, nullable: true, minimum: 0, maximum: 5 }
+        itemId: { type: string, nullable: true, maxLength: 200 }
+    JobStepRequest:
+      type: object
+      required: [consent, board, profile, searchTerms, items, session]
+      properties:
+        consent: { type: boolean }
+        option: { type: string, enum: [CLAUDE, GEMINI] }
+        trainingConsent: { type: boolean }
+        board: { $ref: '#/components/schemas/JobBoard' }
+        profile: { $ref: '#/components/schemas/JobSeekerProfile' }
+        searchTerms: { type: array, minItems: 1, maxItems: 6, items: { type: string, minLength: 2, maxLength: 80 } }
+        location: { type: string, nullable: true, maxLength: 100 }
+        items: { type: array, maxItems: 10, items: { $ref: '#/components/schemas/JobStepItem' } }
+        session:
+          type: object
+          required: [steps, pages, usedTermIndexes, atEnd, hasNextPage, fitCount]
+          properties:
+            steps: { type: integer, minimum: 0, maximum: 60 }
+            pages: { type: integer, minimum: 0, maximum: 15 }
+            usedTermIndexes: { type: array, maxItems: 6, items: { type: integer, minimum: 0, maximum: 5 } }
+            atEnd: { type: boolean, description: 'Scrolling loads nothing more' }
+            hasNextPage: { type: boolean }
+            fitCount: { type: integer, minimum: 0 }
+    JobJudgement:
+      type: object
+      required: [itemId, label, reason, quoteVerified]
+      properties:
+        itemId: { type: string }
+        label: { type: string, enum: [STRONG_FIT, MAYBE, NO_FIT, NOT_CHECKED] }
+        reason: { type: string, maxLength: 200 }
+        quote: { type: string, nullable: true, maxLength: 300 }
+        quoteVerified: { type: boolean }
+    JobStepResult:
+      type: object
+      required: [judgements, nextStep]
+      properties:
+        judgements: { type: array, items: { $ref: '#/components/schemas/JobJudgement' } }
+        nextStep: { $ref: '#/components/schemas/AgentStep' }
