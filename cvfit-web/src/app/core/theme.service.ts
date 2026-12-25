@@ -3,7 +3,7 @@ import { Injectable, inject, signal } from '@angular/core';
 
 export type ThemePreference = 'light' | 'dark' | 'system';
 
-/** The only key CVFit ever writes to Web Storage (FR-013); never CV, job or result data. */
+/** Web Storage only ever holds this and the AI keys the user asked to remember; never CV, job or result data. */
 export const THEME_STORAGE_KEY = 'cvfit.theme';
 
 const VALID: readonly ThemePreference[] = ['light', 'dark', 'system'];
