@@ -76,8 +76,9 @@
   any board that refuses automation, the fallback is **assisted mode**: the user searches and
   scrolls, and CVFit collects and judges what appears. The owner reads each board's terms, or asks
   for permission, before it is turned on for the public.
-- **Defaults**: `CVFIT_JOBS_AUTO_BOARDS=wuzzuf,indeed,naukrigulf`. LinkedIn and Facebook are
-  assisted, because LinkedIn's published rule is explicit and Facebook excludes general bots.
+- **Defaults**: `CVFIT_JOBS_AUTO_BOARDS=wuzzuf,indeed,naukrigulf,facebook`. LinkedIn is assisted, because
+  its published rule is explicit. Facebook started as assisted too; the owner turned on automatic mode after
+  being told that Facebook excludes bots and may limit or ban accounts.
 
 ## R9. Duplicates
 - **Decision**: same board and id, or same link, is the same job. Across boards, merge only when the

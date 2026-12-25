@@ -22,8 +22,8 @@ jobs with links and previews to scroll through."
 - Q: Are LinkedIn and Facebook in the first version? → A: Yes, with a choice of incognito (default)
   or the user's own account.
 - Q: What about boards whose published rules refuse automated access? → A: They run in assisted
-  mode: the user searches and scrolls, CVFit collects and judges what appears. LinkedIn and Facebook
-  start this way. The operator can change it per board, for example after getting permission.
+  mode: the user searches and scrolls, CVFit collects and judges what appears. LinkedIn
+  starts this way; the owner chose automatic mode for Facebook, knowing the risk. The operator can change it per board, for example after getting permission.
 - Q: Can the local model be used? → A: No. One answer took 3 to 4 minutes in an earlier live test,
   which is too slow for a timed session.
 - Q: Where does the AI run? → A: Behind the CVFit server, never inside the browser extension.
@@ -187,7 +187,7 @@ in.
   Start.
 - **FR-010**: Each session MUST show its status, time left and job count, and have a Stop button.
 - **FR-011**: The agent MUST only search, scroll, open the next page, open a job, or stop. Any other
-  step MUST be rejected.
+  step MUST be rejected. While reading in automatic mode it MAY unfold a post's own "See more".
 - **FR-012**: The agent MUST stay on the chosen board and MUST NOT apply, message, like, post,
   follow or change anything in an account.
 - **FR-013**: The agent MUST browse at a calm pace, one action at a time per board, within a limit on
@@ -237,6 +237,18 @@ in.
   This choice MUST also work on a server with no AI turned on.
 - **FR-033**: Users MUST be able to choose how new the jobs must be. Jobs known to be older are left out;
   jobs that show no date are kept and marked.
+
+- **FR-034**: With typed job titles, posts that do not offer one of them MUST be left out by rules in the
+  browser, without an AI, and the number left out MUST be shown. Posts that only mention it come last.
+
+- **FR-035**: Posts about a job in another country than the chosen place MUST be left out and counted. Posts that
+  do not say where the job is MUST be kept, marked and listed later.
+- **FR-036**: On Facebook, in automatic mode, the agent goes through these in one tab: searches, the user's groups,
+  public groups whose name fits the job and the place, and the user's home page. It MUST never join a group. This MUST be said
+  before Start. Outside search pages, only posts that offer a job may leave the page.
+- **FR-038**: No search goes back more than 90 days.
+- **FR-037**: Each page gets a short look first. The agent stays only while new fitting posts appear, and leaves
+  when most posts are older than the chosen range. Groups with fitting posts are searched for the other titles too.
 
 ### Key Entities
 

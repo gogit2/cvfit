@@ -72,7 +72,7 @@ Variables set in your shell take precedence.
 | `CVFIT_JOBS_AI_MODEL` | Claude model for job search | `claude-haiku-5-5` |
 | `CVFIT_JOBS_AI_TIMEOUT_SECONDS` | AI timeout for each job search call | `30` |
 | `CVFIT_JOBS_BOARDS` | Job boards offered | `wuzzuf,indeed,naukrigulf,linkedin,facebook` |
-| `CVFIT_JOBS_AUTO_BOARDS` | Boards where CVFit searches and scrolls by itself; on the others the user does | `wuzzuf,indeed,naukrigulf` |
+| `CVFIT_JOBS_AUTO_BOARDS` | Boards where CVFit searches and scrolls by itself; on the others the user does | `wuzzuf,indeed,naukrigulf,facebook` |
 | `CVFIT_RATE_JOB_PLANS_PER_HOUR` | Job searches per client IP per hour | `10` |
 | `CVFIT_RATE_JOB_STEPS_PER_HOUR` | Job search AI steps per client IP per hour | `300` |
 | `CVFIT_POWER_AI_TIMEOUT_SECONDS` | AI timeout for the Power my CV rewrite step | `90` |
@@ -121,7 +121,7 @@ own AI and paste the answer) → review changes → download `<name>-powered.tex
 1. Choose how to search:
    - **Use my CV:** agree to how it is used, and an AI suggests search words you can edit.
    - **Type job titles:** no CV and no AI. CVFit only searches and lists the jobs, without fit labels.
-2. Add a place and choose how new the jobs must be (last 24 hours to last month, or any time). Jobs that
+2. Add a place and choose how new the jobs must be (last 24 hours to last 3 months, never older). Jobs that
    show no date are kept and marked.
 3. Choose the boards, a time limit for each (1 to 30 minutes), and a private window or your own account.
 4. Each board opens in its own window. Jobs appear in CVFit as they are found; you can stop any time.
@@ -138,7 +138,14 @@ close the page, so download them first if you want to keep them.
   `gemini` in `CVFIT_OPTIONS_ENABLED`. The local model is too slow for this.
 - It only searches, scrolls and opens jobs. It never applies, messages or posts, and it pauses at a
   login or captcha.
-- LinkedIn and Facebook run in assisted mode: you search and scroll, CVFit collects and checks.
+- LinkedIn runs in assisted mode: you search and scroll, CVFit collects and checks. Facebook runs by itself,
+  although Facebook doesn't allow bots: it may limit or ban an account used this way. To scroll yourself,
+  remove `facebook` from `CVFIT_JOBS_AUTO_BOARDS`. In one tab it goes through searches, your job groups,
+  public job groups for the place you chose and your home page. It looks at each page briefly and stays only where posts fit. Only posts about
+  jobs are taken.
+- Posts about jobs in another country are left out; posts that don't say where the job is come later, with a note.
+- Post searches ask for each job title in four ways and open "See more". With typed titles, posts that don't
+  offer one of them are left out, by simple rules in your browser.
 - Job search is new: it has been tested with fake job boards, not yet with the real ones.
 - **Before you offer this to other people, check each board's terms.** Some boards restrict automatic
   browsing; see `specs/005-job-search/research.md`.
