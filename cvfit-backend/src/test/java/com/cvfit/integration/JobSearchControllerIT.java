@@ -1,6 +1,7 @@
 package com.cvfit.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -137,6 +138,16 @@ class JobSearchControllerIT {
         AiPrompt sent = ai.received("job-step-v1").getFirst();
         assertThat(sent.user()).doesNotContain("hr.person@example.com", "w:1");
         logs.assertNotContains(ITEM_CANARY, "Spring Boot, 2-4 years", "Java matches", "hr.person");
+    }
+
+    @Test
+    void boardsAreListedWithoutACvOrAi() throws Exception {
+        mvc.perform(get("/api/v1/job-boards")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].board").value("WUZZUF"))
+                .andExpect(jsonPath("$[0].automatic").value(true))
+                .andExpect(jsonPath("$[1].supportsPosts").value(true));
+        assertThat(ai.received()).isEmpty();
     }
 
     @Test

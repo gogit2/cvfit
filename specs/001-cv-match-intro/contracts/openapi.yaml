@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: CVFit API
-  version: 1.3.0
+  version: 1.4.0
   description: >
     Stateless API for CV-to-job matching and recruiter intro generation.
     Nothing is stored; CV and job description content is never logged.
@@ -361,6 +361,16 @@ paths:
         '429': { $ref: '#/components/responses/RateLimited' }
         '502': { $ref: '#/components/responses/Problem' }
         '503': { $ref: '#/components/responses/Problem' }
+  /job-boards:
+    get:
+      operationId: listJobBoards
+      summary: Job boards this server offers, for a search without a CV
+      responses:
+        '200':
+          description: Offered boards
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JobBoards' }
   /job-search-steps:
     post:
       operationId: createJobSearchStep
@@ -762,16 +772,17 @@ components:
       properties:
         profile: { $ref: '#/components/schemas/JobSeekerProfile' }
         searchTerms: { type: array, maxItems: 6, items: { type: string, minLength: 2, maxLength: 80 } }
-        boards:
-          type: array
-          items:
-            type: object
-            required: [board, supportsAds, supportsPosts, automatic]
-            properties:
-              board: { $ref: '#/components/schemas/JobBoard' }
-              automatic: { type: boolean, description: 'false = assisted mode: the user searches and scrolls' }
-              supportsAds: { type: boolean }
-              supportsPosts: { type: boolean }
+        boards: { $ref: '#/components/schemas/JobBoards' }
+    JobBoards:
+      type: array
+      items:
+        type: object
+        required: [board, supportsAds, supportsPosts, automatic]
+        properties:
+          board: { $ref: '#/components/schemas/JobBoard' }
+          automatic: { type: boolean, description: 'false = assisted mode: the user searches and scrolls' }
+          supportsAds: { type: boolean }
+          supportsPosts: { type: boolean }
     JobStepItem:
       type: object
       description: Text read from the page. Links stay in the browser.

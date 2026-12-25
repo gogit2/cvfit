@@ -14,6 +14,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import java.io.IOException;
+import java.util.List;
 import java.util.Set;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
@@ -21,6 +22,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -41,11 +43,21 @@ public class JobSearchController {
     private final SearchPlanService plans;
     private final JobStepService steps;
     private final OptionCatalog options;
+    private final JobBoardCatalog boards;
 
-    public JobSearchController(SearchPlanService plans, JobStepService steps, OptionCatalog options) {
+    public JobSearchController(SearchPlanService plans, JobStepService steps, OptionCatalog options,
+                               JobBoardCatalog boards) {
         this.plans = plans;
         this.steps = steps;
         this.options = options;
+        this.boards = boards;
+    }
+
+    @Operation(operationId = "listJobBoards", summary = "Job boards this server offers, for a search without a CV")
+    @ApiResponse(responseCode = "200", description = "Offered boards")
+    @GetMapping(value = "/job-boards", produces = MediaType.APPLICATION_JSON_VALUE)
+    public List<SearchPlan.BoardInfo> listBoards() {
+        return boards.infos();
     }
 
     @Operation(operationId = "createJobSearchPlan", summary = "Suggest search words from a CV")

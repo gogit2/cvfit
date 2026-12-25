@@ -60,7 +60,8 @@ class ApiContractIT {
         Map<String, Object> contractPaths = (Map<String, Object>) contract().get("paths");
         assertThat(contractPaths).containsOnlyKeys("/analyses", "/intros", "/options", "/manual-prompts",
                 "/manual-analyses", "/manual-prompts/intro", "/manual-intros", "/power-cvs",
-                "/power-manual-prompts", "/power-manual-results", "/job-search-plans", "/job-search-steps");
+                "/power-manual-prompts", "/power-manual-results", "/job-search-plans", "/job-search-steps",
+                "/job-boards");
         for (String path : contractPaths.keySet()) {
             assertThat(paths).as("implemented: " + path).containsKey("/api/v1" + path);
         }
@@ -79,7 +80,7 @@ class ApiContractIT {
 
     @Test
     void contractVersionIncludesJobSearch() throws Exception {
-        assertThat(((Map<?, ?>) contract().get("info")).get("version")).isEqualTo("1.3.0");
+        assertThat(((Map<?, ?>) contract().get("info")).get("version")).isEqualTo("1.4.0");
     }
 
     @Test
