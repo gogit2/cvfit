@@ -93,7 +93,7 @@
                     <excludedGroups>${test.excludedGroups}</excludedGroups>
                     <!-- Deterministic test config: overrides any developer .env (test-level properties still win) -->
                     <systemPropertyVariables>
-                        <cvfit.options.enabled>claude,local,gemini,manual,open-in-claude</cvfit.options.enabled>
+                        <cvfit.options.enabled>claude,local,gemini,groq,manual,open-in-claude</cvfit.options.enabled>
                         <cvfit.options.default-option>claude</cvfit.options.default-option>
                         <cvfit.ai.provider>claude</cvfit.ai.provider>
                         <cvfit.ai.api-key>test-key</cvfit.ai.api-key>

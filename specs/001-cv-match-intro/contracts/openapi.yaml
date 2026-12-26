@@ -36,7 +36,7 @@ paths:
                   $ref: '#/components/schemas/IntroOptions'
                 option:
                   type: string
-                  enum: [CLAUDE, LOCAL, GEMINI]
+                  enum: [CLAUDE, LOCAL, GEMINI, GROQ]
                   description: Server-side analysis option (002); default is the operator default
                 trainingConsent:
                   type: boolean
@@ -73,7 +73,7 @@ paths:
                 candidateProfile: { $ref: '#/components/schemas/CandidateProfile' }
                 jobProfile: { $ref: '#/components/schemas/JobProfile' }
                 options: { $ref: '#/components/schemas/IntroOptions' }
-                option: { type: string, enum: [CLAUDE, LOCAL, GEMINI] }
+                option: { type: string, enum: [CLAUDE, LOCAL, GEMINI, GROQ] }
                 trainingConsent: { type: boolean }
       responses:
         '200':
@@ -274,7 +274,7 @@ paths:
                 texFile: { type: string, format: binary, description: 'Single .tex file, UTF-8, ≤ 5 MB' }
                 jobDescription: { type: string, minLength: 100, maxLength: 15000 }
                 consent: { type: boolean }
-                option: { type: string, enum: [CLAUDE, LOCAL, GEMINI], description: 'Default: operator default server option' }
+                option: { type: string, enum: [CLAUDE, LOCAL, GEMINI, GROQ], description: 'Default: operator default server option' }
                 trainingConsent: { type: boolean }
       responses:
         '200':
@@ -350,7 +350,7 @@ paths:
               properties:
                 cvFile: { type: string, format: binary, description: 'PDF or DOCX, max 5 MB' }
                 consent: { type: boolean }
-                option: { type: string, enum: [CLAUDE, GEMINI] }
+                option: { type: string, enum: [CLAUDE, GEMINI, GROQ] }
                 trainingConsent: { type: boolean }
       responses:
         '200':
@@ -598,7 +598,7 @@ components:
         intro: { $ref: '#/components/schemas/IntroParagraph' }
         candidateProfile: { $ref: '#/components/schemas/CandidateProfile' }
         jobProfile: { $ref: '#/components/schemas/JobProfile' }
-        option: { type: string, enum: [CLAUDE, LOCAL, GEMINI, MANUAL, OPEN_IN_CLAUDE] }
+        option: { type: string, enum: [CLAUDE, LOCAL, GEMINI, GROQ, MANUAL, OPEN_IN_CLAUDE] }
         unverifiedCitations: { type: integer, minimum: 0 }
     AnalysisOption:
       type: object
@@ -619,6 +619,7 @@ components:
           - CLAUDE
           - LOCAL
           - GEMINI
+          - GROQ
           - MANUAL
           - OPEN_IN_CLAUDE
         name:
@@ -826,7 +827,7 @@ components:
       required: [consent, board, profile, searchTerms, items, session]
       properties:
         consent: { type: boolean }
-        option: { type: string, enum: [CLAUDE, GEMINI] }
+        option: { type: string, enum: [CLAUDE, GEMINI, GROQ] }
         trainingConsent: { type: boolean }
         board: { $ref: '#/components/schemas/JobBoard' }
         profile: { $ref: '#/components/schemas/JobSeekerProfile' }

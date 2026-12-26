@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Operator-enabled analysis options and their user-facing metadata (FR-001–FR-004, research R2).
- * Claude and Gemini run on the user's own API key, so the server needs none.
+ * Claude, Gemini and Groq run on the user's own API key, so the server needs none.
  */
 @Component
 public class OptionCatalog {
@@ -123,6 +123,9 @@ public class OptionCatalog {
                             ? "Google's Gemini analyzes your CV. Free tier: Google may use the content to improve its products."
                             : "Google's Gemini analyzes your CV.",
                     "Google (Gemini)", requiresTrainingConsent(id));
+            case GROQ -> new Meta(id, "Groq",
+                    "An open AI model on Groq analyzes your CV. Fast, with a free plan. A long CV or job post may be over the free limit.",
+                    "Groq", false);
             case MANUAL -> new Meta(id, "Use your own AI",
                     "Copy a ready-made prompt into any AI chat you use, then paste its answer back. Free.",
                     "your own AI service (you send it yourself)", false);

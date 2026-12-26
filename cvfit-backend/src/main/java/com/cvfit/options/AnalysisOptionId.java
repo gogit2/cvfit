@@ -8,6 +8,7 @@ public enum AnalysisOptionId {
     CLAUDE("claude", Kind.SERVER, "CLAUDE"),
     LOCAL("local", Kind.SERVER, "OLLAMA"),
     GEMINI("gemini", Kind.SERVER, "GEMINI"),
+    GROQ("groq", Kind.SERVER, "GROQ"),
     MANUAL("manual", Kind.MANUAL, null),
     OPEN_IN_CLAUDE("open-in-claude", Kind.MANUAL, null);
 
@@ -38,7 +39,7 @@ public enum AnalysisOptionId {
 
     /** Hosted AIs run on the user's own account, with the key the user enters. */
     public boolean needsUserKey() {
-        return this == CLAUDE || this == GEMINI;
+        return this == CLAUDE || this == GEMINI || this == GROQ;
     }
 
     public static Optional<AnalysisOptionId> fromConfigKey(String key) {

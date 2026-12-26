@@ -64,7 +64,7 @@ class OptionsAndRoutingIT {
         @Test
         void listsEnabledOptionsWithMetadata() throws Exception {
             mvc.perform(get("/api/v1/options")).andExpect(status().isOk())
-                    .andExpect(jsonPath("$", hasSize(5)))
+                    .andExpect(jsonPath("$", hasSize(6)))
                     .andExpect(jsonPath("$[0].id").value("CLAUDE"))
                     .andExpect(jsonPath("$[0].kind").value("SERVER"))
                     .andExpect(jsonPath("$[0].recipient").value("Anthropic (Claude)"))
@@ -72,7 +72,9 @@ class OptionsAndRoutingIT {
                     .andExpect(jsonPath("$[0].isDefault").value(true))
                     .andExpect(jsonPath("$[2].id").value("GEMINI"))
                     .andExpect(jsonPath("$[2].requiresTrainingConsent").value(true))
-                    .andExpect(jsonPath("$[3].kind").value("MANUAL"))
+                    .andExpect(jsonPath("$[3].id").value("GROQ"))
+                    .andExpect(jsonPath("$[3].requiresTrainingConsent").value(false))
+                    .andExpect(jsonPath("$[4].kind").value("MANUAL"))
                     .andExpect(jsonPath("$[?(@.isDefault == true)]", hasSize(1)));
         }
 
@@ -82,7 +84,8 @@ class OptionsAndRoutingIT {
                     .andExpect(jsonPath("$[0].requiresApiKey").value(true))
                     .andExpect(jsonPath("$[1].requiresApiKey").value(false))
                     .andExpect(jsonPath("$[2].requiresApiKey").value(true))
-                    .andExpect(jsonPath("$[3].requiresApiKey").value(false));
+                    .andExpect(jsonPath("$[3].requiresApiKey").value(true))
+                    .andExpect(jsonPath("$[4].requiresApiKey").value(false));
             mvc.perform(request(FixtureFactory.cvValidPdf(), "cv.pdf", JD, "true").header("X-AI-Key", ""))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.code").value("API_KEY_REQUIRED"))
@@ -108,8 +111,8 @@ class OptionsAndRoutingIT {
             mvc.perform(get("/api/v1/options")).andExpect(status().isOk())
                     .andExpect(jsonPath("$[0].available").value(false))
                     .andExpect(jsonPath("$[0].unavailableReason").isNotEmpty())
-                    .andExpect(jsonPath("$[3].available").value(true))
-                    .andExpect(jsonPath("$[3].isDefault").value(true));
+                    .andExpect(jsonPath("$[4].available").value(true))
+                    .andExpect(jsonPath("$[4].isDefault").value(true));
         }
 
         @Test
@@ -134,6 +137,14 @@ class OptionsAndRoutingIT {
             mvc.perform(request(FixtureFactory.cvValidPdf(), "cv.pdf", JD, "true").param("option", "MANUAL"))
                     .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("OPTION_NOT_ENABLED"));
             assertThat(ai.received()).isEmpty();
+        }
+
+        @Test
+        void groqRunsOnTheUsersKeyWithoutTrainingConsent() throws Exception {
+            scriptHappy();
+            mvc.perform(request(FixtureFactory.cvValidPdf(), "cv.pdf", JD, "true").param("option", "GROQ"))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.option").value("GROQ"));
+            assertThat(registry.lastProvider()).isEqualTo("GROQ");
         }
 
         @Test
