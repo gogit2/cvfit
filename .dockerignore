@@ -1,0 +1,9 @@
+*
+!cvfit-web
+!cvfit-backend
+**/node_modules
+**/dist
+**/target
+**/.angular
+**/.env
+**/.env.*
