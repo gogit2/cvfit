@@ -4,6 +4,8 @@ import { build } from 'esbuild';
 import { copyFile, mkdir, rm, writeFile } from 'node:fs/promises';
 
 const origins = (process.env.CVFIT_ORIGINS ?? 'http://localhost:4200').split(',').map((o) => new URL(o.trim()).origin);
+// Chrome does not accept SVG icons.
+const ICON_SIZES = [16, 32, 48, 128];
 const { BOARD_MATCHES } = await loadBoards();
 
 const base = {
@@ -11,7 +13,7 @@ const base = {
   name: 'CVFit Job Search',
   version: '0.1.0',
   description: 'Opens the job boards you choose and shows CVFit the jobs that appear on screen.',
-  icons: { 48: 'icon.svg', 96: 'icon.svg' },
+  icons: Object.fromEntries(ICON_SIZES.map((s) => [s, `icon-${s}.png`])),
   permissions: ['scripting', 'storage', 'alarms'],
   // Asked board by board on the setup page, never all at once.
   optional_host_permissions: BOARD_MATCHES,
@@ -34,7 +36,7 @@ const targets = {
       },
     },
   },
-  chrome: { ...base, icons: undefined, minimum_chrome_version: '120', background: { service_worker: 'background.js' } },
+  chrome: { ...base, minimum_chrome_version: '120', background: { service_worker: 'background.js' } },
 };
 
 for (const [name, manifest] of Object.entries(targets)) {
@@ -51,7 +53,7 @@ for (const [name, manifest] of Object.entries(targets)) {
   });
   await writeFile(`${outdir}/manifest.json`, JSON.stringify(manifest, null, 2));
   await copyFile('src/setup/setup.html', `${outdir}/setup.html`);
-  if (manifest.icons) await copyFile('icons/icon.svg', `${outdir}/icon.svg`);
+  for (const icon of Object.values(manifest.icons)) await copyFile(`icons/${icon}`, `${outdir}/${icon}`);
   console.log(`built ${outdir}`);
 }
 
