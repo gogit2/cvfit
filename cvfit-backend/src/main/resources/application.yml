@@ -60,6 +60,8 @@ cvfit:
     default-option: ${CVFIT_OPTIONS_DEFAULT:}
   allowed-origins: ${CVFIT_ALLOWED_ORIGINS:http://localhost:4200}
   trusted-proxies: ${CVFIT_TRUSTED_PROXIES:}
+  # Only behind a host whose proxy always sets this header itself (Render: CF-Connecting-IP); visitors could fake it otherwise
+  client-ip-header: ${CVFIT_CLIENT_IP_HEADER:}
   rate:
     analyses-per-hour: ${CVFIT_RATE_ANALYSES_PER_HOUR:10}
     intros-per-hour: ${CVFIT_RATE_INTROS_PER_HOUR:30}

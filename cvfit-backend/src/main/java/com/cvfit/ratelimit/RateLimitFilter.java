@@ -15,6 +15,7 @@ import java.io.IOException;
 import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Pattern;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpHeaders;
@@ -24,7 +25,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
  * Per-IP rate limiting with in-memory Bucket4j buckets (FR-023, research R8). X-Forwarded-For is
- * honoured only when the direct peer is a configured trusted proxy.
+ * honoured only when the direct peer is a configured trusted proxy. On hosts whose proxy addresses change,
+ * {@code cvfit.client-ip-header} names the header that proxy always sets itself.
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 10)
@@ -38,6 +40,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
     static final java.util.Set<String> MANUAL = java.util.Set.of("/api/v1/manual-prompts", "/api/v1/manual-analyses",
             "/api/v1/manual-prompts/intro", "/api/v1/manual-intros",
             "/api/v1/power-manual-prompts", "/api/v1/power-manual-results");
+    private static final Pattern IP = Pattern.compile("[0-9a-fA-F.:]{2,45}");
     private static final int MAX_TRACKED_CLIENTS = 100_000;
 
     private final CvfitProperties properties;
@@ -103,6 +106,10 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
     String clientIp(HttpServletRequest request) {
         String remote = request.getRemoteAddr();
+        if (!properties.clientIpHeader().isBlank()) {
+            String client = request.getHeader(properties.clientIpHeader());
+            return client != null && IP.matcher(client).matches() ? client : remote;
+        }
         String forwarded = request.getHeader("X-Forwarded-For");
         if (forwarded != null && !forwarded.isBlank() && properties.trustedProxies().contains(remote)) {
             return forwarded.split(",")[0].strip();
