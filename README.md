@@ -71,6 +71,7 @@ Variables set in your shell take precedence.
 | `CVFIT_RATE_POWER_PER_HOUR` | Power my CV runs (`/power-cvs`) per client IP per hour | `10` |
 | `CVFIT_JOBS_AI_MODEL` | Claude model for job search | `claude-haiku-5-5` |
 | `CVFIT_JOBS_AI_TIMEOUT_SECONDS` | AI timeout for each job search call | `30` |
+| `CVFIT_CLIENT_IP_HEADER` | Header with the visitor's address, for hosts whose proxy always sets it (Render: `CF-Connecting-IP`). Leave empty elsewhere, or visitors can fake it | empty |
 | `CVFIT_JOBS_BOARDS` | Job boards offered | `wuzzuf,indeed,naukrigulf,bayt,linkedin,facebook` |
 | `CVFIT_JOBS_AUTO_BOARDS` | Boards where CVFit searches and scrolls by itself; on the others the user does | `wuzzuf,indeed,naukrigulf,bayt,facebook` |
 | `CVFIT_RATE_JOB_PLANS_PER_HOUR` | Job searches per client IP per hour | `10` |
@@ -162,6 +163,26 @@ slower than the hosted model (often 30–90 s or more per analysis on a laptop) 
 ollama serve &                      # if not already running
 ollama pull qwen2.5:7b-instruct     # ~4.7 GB, one time
 # in cvfit-backend/.env:  CVFIT_OPTIONS_ENABLED=local,manual,open-in-claude
+```
+
+## Put it online (Render)
+
+The `Dockerfile` packs the web app and the backend into one container, and `render.yaml` holds the settings.
+
+1. Push `main` to GitHub.
+2. In Render, choose **New > Blueprint**, pick this repo and apply it.
+3. Check the address Render gives you. If `cvfit-app` was taken, Render adds letters to the name.
+4. Build the extension for that address:
+   `cd cvfit-extension && CVFIT_ORIGINS=https://cvfit-app.onrender.com npm run build`
+
+`main` is deployed again after each push that passes CI. The free plan sleeps after 15 minutes without visitors
+and takes a minute or more to wake. Online, the user searches and scrolls on Facebook and LinkedIn.
+
+Try the container on your computer (http://localhost:8081):
+
+```bash
+docker build -t cvfit .
+docker run --rm -m 512m -p 8081:8080 -e CVFIT_ALLOWED_ORIGINS=http://localhost:8081 cvfit
 ```
 
 ## Run and test
