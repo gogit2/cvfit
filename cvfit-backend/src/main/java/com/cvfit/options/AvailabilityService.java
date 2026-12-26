@@ -26,6 +26,7 @@ public class AvailabilityService {
 
     static final Duration CHECK_TIMEOUT = Duration.ofSeconds(5);
     static final Duration CACHE_TTL = Duration.ofSeconds(30);
+    static final int WARM_UP_CHECKS = 4;
     static final String UNAVAILABLE_REASON = "Currently unavailable. Please choose another option.";
     private static final Logger log = LoggerFactory.getLogger(AvailabilityService.class);
 
@@ -84,6 +85,17 @@ public class AvailabilityService {
         cachedAt = now;
         log.info("Option availability refreshed: {}", cache);
         return cache;
+    }
+
+    /**
+     * First checks at startup. On a small CPU the first secure connections can take longer than the limit,
+     * so failed checks are repeated a few times.
+     */
+    public synchronized void warmUp() {
+        for (int i = 1; i < WARM_UP_CHECKS && availability().containsValue(false); i++) {
+            refresh();
+        }
+        availability();
     }
 
     /** Forces the next call to re-check providers (tests, or after config changes). */

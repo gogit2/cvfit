@@ -19,3 +19,6 @@ springdoc:
 cvfit:
   # Render sets RENDER_EXTERNAL_URL to the site's own address
   allowed-origins: ${CVFIT_ALLOWED_ORIGINS:${RENDER_EXTERNAL_URL:http://localhost:4200}}
+  options:
+    # A sleeping site wakes on a slow CPU: check the AIs before the first visitor sees them as off
+    warm-up: true

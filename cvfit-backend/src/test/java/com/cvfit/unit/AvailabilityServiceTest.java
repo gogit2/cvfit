@@ -78,6 +78,25 @@ class AvailabilityServiceTest {
     }
 
     @Test
+    void warmUpRepeatsFailedChecksButNotForever() {
+        AtomicInteger calls = new AtomicInteger();
+        AiClient slowStart = new AiClient() {
+            @Override public String complete(AiPrompt p) { return ""; }
+            @Override public boolean isReachable() { return calls.incrementAndGet() > 2; }
+        };
+        AvailabilityService service = new AvailabilityService(catalog, new FakeRegistry(new FakeAiClient().withProviderId("CLAUDE"))
+                .override("OLLAMA", slowStart), new MutableClock());
+        service.warmUp();
+        assertThat(find(service.options(), AnalysisOptionId.LOCAL).available()).isTrue();
+        assertThat(calls.get()).isEqualTo(3);
+
+        calls.set(-100);
+        service.refresh();
+        service.warmUp();
+        assertThat(calls.get()).isEqualTo(-96);
+    }
+
+    @Test
     void resultsCachedFor30Seconds() {
         AtomicInteger calls = new AtomicInteger();
         AiClient counting = new AiClient() {
