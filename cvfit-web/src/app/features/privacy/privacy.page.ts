@@ -21,6 +21,8 @@ import { MatButtonModule } from '@angular/material/button';
             <li><strong>Local model</strong>: analyzed by a model on the CVFit server; not sent to an outside AI.</li>
             <li><strong>Google Gemini</strong>: sent to Google. On Google's free tier, Google may use the content to improve its
               products and it may be reviewed by people; this option asks for your separate consent.</li>
+            <li><strong>Groq</strong>: sent to Groq, which runs an open AI model. Groq says it doesn't keep the content by
+              default, but may log it for a while to fix errors or look into abuse.</li>
             <li><strong>Use your own AI / Open in Claude</strong>: CVFit reads your file only to build a prompt. You send that prompt
               to an AI service of your choice yourself; CVFit does not send it to any AI.</li>
           </ul>
@@ -31,7 +33,7 @@ import { MatButtonModule } from '@angular/material/button';
       </ul>
       <h2>Your AI key</h2>
       <ul>
-        <li>Claude and Gemini run on <strong>your own account</strong>, with the API key you enter.</li>
+        <li>Claude, Gemini and Groq run on <strong>your own account</strong>, with the API key you enter.</li>
         <li>Your key goes to the CVFit server with each AI request, and from there only to the AI you chose. It is
           <strong>never saved or written to logs</strong> on the server.</li>
         <li>Your browser forgets the key when you refresh or close the page, unless you tick "Remember this key".
