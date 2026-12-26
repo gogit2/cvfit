@@ -19,6 +19,10 @@ A temporary add-on is removed when Firefox closes; a permanent one must be signe
 **Chrome or Edge**: open the extensions page, turn on developer mode, choose *Load unpacked* and pick
 `dist/chrome`. Turn on *Allow in Incognito* (Edge: *InPrivate*). Reload CVFit.
 
-For another CVFit address, build with `CVFIT_ORIGINS=https://cvfit.example npm run build`.
+For another CVFit address, build with `CVFIT_ORIGINS=https://cvfit.example npm run build`. The live site is:
+
+```bash
+CVFIT_ORIGINS=https://cvfit.up.railway.app npm run build
+```
 
 When a board changes its pages, update its rules in `src/boards/boards.ts` and the samples in `test/`.
