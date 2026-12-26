@@ -34,7 +34,7 @@ export const JOBS_DELAY = new InjectionToken<(ms: number) => Promise<void>>('JOB
 });
 
 /** The loop needs many fast answers, so only the hosted options are offered (FR-030). */
-export const JOB_OPTION_IDS: readonly AnalysisOptionId[] = ['CLAUDE', 'GEMINI'];
+export const JOB_OPTION_IDS: readonly AnalysisOptionId[] = ['CLAUDE', 'GEMINI', 'GROQ'];
 export const MAX_TERMS = 6;
 const HEARTBEAT_MS = 5000;
 const ASSISTED_READ_MS = 3000;

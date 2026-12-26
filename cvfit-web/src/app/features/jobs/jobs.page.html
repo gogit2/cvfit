@@ -54,7 +54,7 @@
           <button mat-stroked-button type="button" (click)="store.loadOptions()">Try again</button>
         } @else if (store.options().length === 0) {
           <p class="field-error" role="alert" data-testid="jobs-no-option">
-            Job search needs Claude or Gemini, and neither is turned on for this server.
+            Job search needs Claude, Gemini or Groq, and none of them is turned on for this server.
             You can still type job titles.
           </p>
         } @else {

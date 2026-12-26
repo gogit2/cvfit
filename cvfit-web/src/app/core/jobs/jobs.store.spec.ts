@@ -80,7 +80,7 @@ describe('JobsStore', () => {
   });
 
   it('offers only hosted options and resets consent when the AI changes', () => {
-    expect(store.options().map((o) => o.id)).toEqual(['CLAUDE', 'GEMINI']);
+    expect(store.options().map((o) => o.id)).toEqual(['CLAUDE', 'GEMINI', 'GROQ']);
     store.selectOption('GEMINI');
     expect(store.consent()).toBe(false);
   });

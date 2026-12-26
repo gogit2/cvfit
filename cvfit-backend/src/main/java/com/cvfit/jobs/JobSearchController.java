@@ -41,7 +41,8 @@ public class JobSearchController {
 
     static final long MAX_FILE_BYTES = 5L * 1024 * 1024;
     /** The loop needs many fast answers: no manual options and no local model (FR-030). */
-    static final Set<AnalysisOptionId> OPTIONS = Set.of(AnalysisOptionId.CLAUDE, AnalysisOptionId.GEMINI);
+    static final Set<AnalysisOptionId> OPTIONS = Set.of(AnalysisOptionId.CLAUDE, AnalysisOptionId.GEMINI,
+            AnalysisOptionId.GROQ);
 
     private final SearchPlanService plans;
     private final JobStepService steps;
