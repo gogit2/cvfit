@@ -98,7 +98,7 @@ results consistent and testable.
 
 - AI access MUST sit behind an application interface (e.g., `AiClient`) so providers can be
   swapped and mocked; no controller or domain logic calls a provider SDK directly.
-- Multiple server-side providers (Claude API, a local Ollama server, Google Gemini) MAY be
+- Multiple server-side providers (Claude API, a local Ollama server, Google Gemini, Groq) MAY be
   enabled through server configuration. The user chooses one per analysis among the enabled
   providers; a provider that is not enabled MUST be rejected.
 - For server-side providers the AI pipeline MUST be two-step: (1) extract CV and job description
@@ -210,7 +210,7 @@ or hidden action can harm them directly.
 - Frontend: Angular (current stable) project `cvfit-web`, standalone components, signals,
   Angular Material. English and Arabic output MUST render correctly, including RTL for Arabic.
 - AI: providers behind the `AiClient` interface, called via WebClient (or Spring AI): Claude
-  API, local Ollama server, Google Gemini; each enabled and configured via environment
+  API, local Ollama server, Google Gemini, Groq; each enabled and configured via environment
   variables, with hosted providers keyed by the user (Principle II). Manual mode needs no server-side provider.
 - Browser extension: project `cvfit-extension`, a standard WebExtension for desktop, built and
   tested on Firefox first, then Chrome and Edge from the same code.
@@ -244,4 +244,4 @@ or hidden action can harm them directly.
 - Compliance is reviewed at each plan's Constitution Check, at each phase review point, and in
   code review.
 
-**Version**: 1.4.1 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-26
+**Version**: 1.4.2 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-26

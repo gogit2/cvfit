@@ -47,13 +47,13 @@ CV or job description content. See the [constitution](.specify/memory/constituti
 
 - JDK 21 and Maven 3.9+ (3.8.x also works)
 - Node.js 22.22+ (or 24.15+) and npm
-- Your own Claude or Gemini API key, only to use those options in the app or run the live AI benchmark;
+- Your own Claude, Gemini or Groq API key, only to use those options in the app or run the live AI benchmark;
   automated tests never call the AI
 
 ## Configuration (environment variables)
 
 Copy `cvfit-backend/.env.example` to `cvfit-backend/.env` (git-ignored); the backend
-loads it on startup. It holds no AI keys: each user enters their own Claude or Gemini key in the app.
+loads it on startup. It holds no AI keys: each user enters their own Claude, Gemini or Groq key in the app.
 Variables set in your shell take precedence.
 
 | Variable | Purpose | Default |
@@ -79,6 +79,8 @@ Variables set in your shell take precedence.
 | `CVFIT_POWER_MAX_SEGMENTS` | Most CV text pieces sent for tailoring; the rest stay unchanged | `150` |
 | `CVFIT_OPTIONS_ENABLED` / `CVFIT_OPTIONS_DEFAULT` | Offered analysis options / preselected one | `claude,manual,open-in-claude` / first enabled |
 | `CVFIT_GEMINI_MODEL`, `CVFIT_GEMINI_TRAINING_USE` | Gemini option | `gemini-3.6-flash`, `true` |
+| `CVFIT_GROQ_MODEL`, `CVFIT_GROQ_EFFORT` | Groq option: model and how much it thinks | `openai/gpt-oss-120b`, `low` |
+| `CVFIT_GROQ_TOKENS_PER_MINUTE` | Groq limit that answers are sized to fit; raise it only for a paid plan | `8000` (free plan) |
 
 ## Analysis options
 
@@ -90,10 +92,11 @@ Users pick how their CV is analyzed, among the options the server enables
 | `claude` | Anthropic (Claude) | The user's own API key |
 | `local` | A model on the CVFit server (Ollama) | Ollama running with `CVFIT_OLLAMA_MODEL` installed |
 | `gemini` | Google (Gemini) | The user's own API key. Free tier: Google may use the content to improve its products, so `CVFIT_GEMINI_TRAINING_USE=true` (default) makes users tick an extra consent; set `false` only on a paid/billed project |
+| `groq` | Groq (an open AI model) | The user's own API key. The free plan is small: a long CV, Power my CV or a long job search may go over it |
 | `manual` | The user's own AI: CVFit builds a prompt, the user pastes the AI's answer back | Nothing |
 | `open-in-claude` | Same as manual, with buttons to open Claude (desktop app prefilled for short prompts) | Nothing |
 
-Claude and Gemini run on the user's own account. The user types their key next to the AI choice; the
+Claude, Gemini and Groq run on the user's own account. The user types their key next to the AI choice; the
 browser sends it with each AI request (`X-AI-Key`) and the backend uses it once, without saving or
 logging it. The browser forgets it on refresh unless the user ticks "Remember this key". Use HTTPS
 when you host CVFit, so keys are never sent in plain text.
@@ -113,7 +116,7 @@ own AI and paste the answer) → review changes → download `<name>-powered.tex
 - Every change is checked: no new numbers, tools or terms that aren't in your CV, no edits to titles,
   employers, dates or contact details, no unsafe LaTeX. Changes that fail are dropped and counted.
 - Rejecting all changes gives back your original file byte for byte.
-- All options work: the server options (Claude, local, Gemini) and "Use your own AI" / "Open in
+- All options work: the server options (Claude, local, Gemini, Groq) and "Use your own AI" / "Open in
   Claude". Details: [specs/004-power-my-cv/quickstart.md](specs/004-power-my-cv/quickstart.md).
 
 ## Find jobs
@@ -134,8 +137,8 @@ send it to Match my CV or Power my CV.
 Status, Applied on and Notes. The file is made in your browser. Results are cleared when you refresh or
 close the page, so download them first if you want to keep them.
 
-- Needs the CVFit extension (see `cvfit-extension/README.md`). Searching with a CV also needs `claude` or
-  `gemini` in `CVFIT_OPTIONS_ENABLED`. The local model is too slow for this.
+- Needs the CVFit extension (see `cvfit-extension/README.md`). Searching with a CV also needs `claude`,
+  `gemini` or `groq` in `CVFIT_OPTIONS_ENABLED`. The local model is too slow for this.
 - It only searches, scrolls and opens jobs. It never applies, messages or posts, and it pauses at a
   login or captcha.
 - LinkedIn runs in assisted mode: you search and scroll, CVFit collects and checks. Facebook runs by itself,
