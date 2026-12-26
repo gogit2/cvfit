@@ -134,7 +134,7 @@ describe('OptionStepComponent', () => {
       expect(api.getOptions).toHaveBeenCalledTimes(1);
       const checked = el.querySelector('[data-option="CLAUDE"] input[type="radio"]') as HTMLInputElement;
       expect(checked.checked).toBe(true);
-      expect(el.querySelectorAll('app-option-picker [data-option]').length).toBe(5);
+      expect(el.querySelectorAll('app-option-picker [data-option]').length).toBe(6);
     });
 
     it('sends the selected option with the analysis', async () => {

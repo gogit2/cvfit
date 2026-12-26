@@ -95,7 +95,7 @@ export function makeOption(overrides: Partial<AnalysisOption> = {}): AnalysisOpt
   };
 }
 
-/** A typical options list: Claude (default), Local (unavailable), Gemini (training consent), manual options. */
+/** A typical options list: Claude (default), Local (unavailable), Gemini (training consent), Groq, manual options. */
 export function makeOptions(): AnalysisOption[] {
   return [
     makeOption({ isDefault: true }),
@@ -113,6 +113,12 @@ export function makeOptions(): AnalysisOption[] {
       description: 'Analyzed by Google (Gemini free tier).',
       recipient: 'Google (Gemini)',
       requiresTrainingConsent: true,
+    }),
+    makeOption({
+      id: 'GROQ',
+      name: 'Groq',
+      description: 'Analyzed by an open AI model on Groq.',
+      recipient: 'Groq',
     }),
     makeOption({
       id: 'MANUAL',

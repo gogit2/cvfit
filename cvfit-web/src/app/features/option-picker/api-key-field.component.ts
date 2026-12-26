@@ -10,6 +10,7 @@ import { AnalysisOption } from '../../core/api.models';
 const KEY_PAGES: Record<string, string> = {
   CLAUDE: 'https://platform.claude.com/settings/keys',
   GEMINI: 'https://aistudio.google.com/apikey',
+  GROQ: 'https://console.groq.com/keys',
 };
 
 /** The user's own key for the chosen AI. */

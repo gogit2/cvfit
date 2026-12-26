@@ -28,7 +28,7 @@ describe('OptionPickerComponent', () => {
   it('shows each option with its name and description', async () => {
     await render();
     const cards = Array.from(el.querySelectorAll('[data-option]'));
-    expect(cards.map((c) => c.getAttribute('data-option'))).toEqual(['CLAUDE', 'LOCAL', 'GEMINI', 'MANUAL', 'OPEN_IN_CLAUDE']);
+    expect(cards.map((c) => c.getAttribute('data-option'))).toEqual(['CLAUDE', 'LOCAL', 'GEMINI', 'GROQ', 'MANUAL', 'OPEN_IN_CLAUDE']);
     expect(cards[0].textContent).toContain('Claude');
     expect(cards[0].textContent).toContain('Analyzed by Anthropic (Claude).');
     expect(radio('CLAUDE').getAttribute('aria-describedby')).toContain('option-desc-CLAUDE');

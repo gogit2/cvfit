@@ -111,6 +111,17 @@ describe('ApiService', () => {
       expect(error?.message).toBe(ERROR_MESSAGES.OPTION_NOT_ENABLED.message);
     });
 
+    it("explains Groq's small limit", () => {
+      let error: ApiError | undefined;
+      api.analyze(makeFile(), 'JD', true).subscribe({ error: (e) => (error = e) });
+      http.expectOne('/api/v1/analyses').flush(
+        { type: 'about:blank', title: 't', status: 429, detail: 'd', code: 'AI_ACCOUNT_LIMIT', option: 'GROQ' },
+        { status: 429, statusText: 'Too Many Requests' },
+      );
+      expect(error?.message).toContain('Groq');
+      expect(error?.nextStep).toContain('Wait a minute');
+    });
+
     it('maps application/problem+json to ApiError with the plain-language message', () => {
       let error: ApiError | undefined;
       api.analyze(makeFile(), 'JD', true).subscribe({ error: (e) => (error = e) });

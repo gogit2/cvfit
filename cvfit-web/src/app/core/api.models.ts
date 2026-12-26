@@ -77,11 +77,12 @@ export const MANUAL_ANSWER_INVALID_REASONS: readonly ManualAnswerInvalidReason[]
   'INTRO_LINES',
 ];
 
-export type AnalysisOptionId = 'CLAUDE' | 'LOCAL' | 'GEMINI' | 'MANUAL' | 'OPEN_IN_CLAUDE';
+export type AnalysisOptionId = 'CLAUDE' | 'LOCAL' | 'GEMINI' | 'GROQ' | 'MANUAL' | 'OPEN_IN_CLAUDE';
 export const ANALYSIS_OPTION_IDS: readonly AnalysisOptionId[] = [
   'CLAUDE',
   'LOCAL',
   'GEMINI',
+  'GROQ',
   'MANUAL',
   'OPEN_IN_CLAUDE',
 ];

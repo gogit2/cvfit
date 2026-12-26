@@ -160,8 +160,15 @@ export const DEFAULT_OPTION_NAMES: Record<AnalysisOptionId, string> = {
   CLAUDE: 'Claude',
   LOCAL: 'Local model',
   GEMINI: 'Google Gemini',
+  GROQ: 'Groq',
   MANUAL: 'Use your own AI',
   OPEN_IN_CLAUDE: 'Open in Claude',
+};
+
+/** Groq's free plan has a small per-minute limit, so waiting or a shorter text usually helps. */
+const GROQ_LIMIT_MESSAGE: ErrorMessage = {
+  message: "This is over your Groq account's limit right now.",
+  nextStep: 'Wait a minute and try again. If it keeps happening, use a shorter CV or job description, or choose another option.',
 };
 
 export function defaultOptionName(option: string | null | undefined): string | undefined {
@@ -203,6 +210,9 @@ export function toApiError(code: ErrorCode | ClientErrorCode, extras: ApiErrorEx
   let msg: ErrorMessage = ERROR_MESSAGES[code] ?? ERROR_MESSAGES.UNKNOWN_ERROR;
   if (code === 'MANUAL_ANSWER_INVALID' && extras.reason && MANUAL_ANSWER_INVALID_MESSAGES[extras.reason]) {
     msg = MANUAL_ANSWER_INVALID_MESSAGES[extras.reason];
+  }
+  if (code === 'AI_ACCOUNT_LIMIT' && extras.option === 'GROQ') {
+    msg = GROQ_LIMIT_MESSAGE;
   }
   const optionName = extras.optionName ?? defaultOptionName(extras.option);
   if (optionName) {

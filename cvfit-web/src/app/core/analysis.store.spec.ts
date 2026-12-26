@@ -190,7 +190,7 @@ describe('AnalysisStore', () => {
       expect(store.optionsStatus()).toBe('loading');
       options$.next(makeOptions());
       expect(store.optionsStatus()).toBe('success');
-      expect(store.options().length).toBe(5);
+      expect(store.options().length).toBe(6);
       expect(store.selectedOptionId()).toBe('CLAUDE');
       expect(store.selectedOption()?.name).toBe('Claude');
     });
