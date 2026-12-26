@@ -23,7 +23,7 @@ server:
     include-exception: false
 
 cvfit:
-  # Claude and Gemini use the API key each user enters; the server holds no keys
+  # Claude, Gemini and Groq use the API key each user enters; the server holds no keys
   ai:
     # Legacy: used only to pick the default option when CVFIT_OPTIONS_DEFAULT is empty (claude | ollama)
     provider: ${CVFIT_AI_PROVIDER:claude}
@@ -46,8 +46,16 @@ cvfit:
     timeout-seconds: ${CVFIT_GEMINI_TIMEOUT_SECONDS:60}
     # true for the free tier: Google may use submitted content to improve its products -> extra consent
     training-use: ${CVFIT_GEMINI_TRAINING_USE:true}
+  groq:
+    model: ${CVFIT_GROQ_MODEL:openai/gpt-oss-120b}
+    base-url: ${CVFIT_GROQ_BASE_URL:https://api.groq.com/openai}
+    timeout-seconds: ${CVFIT_GROQ_TIMEOUT_SECONDS:60}
+    # How much the model thinks: low, medium, high. Empty = not sent (models without effort)
+    effort: ${CVFIT_GROQ_EFFORT:low}
+    # Groq's tokens-per-minute limit for the model; 8000 is the free plan. Answers are capped to fit
+    tokens-per-minute: ${CVFIT_GROQ_TOKENS_PER_MINUTE:8000}
   options:
-    # Offered analysis options: claude, local, gemini, manual, open-in-claude
+    # Offered analysis options: claude, local, gemini, groq, manual, open-in-claude
     enabled: ${CVFIT_OPTIONS_ENABLED:claude,manual,open-in-claude}
     default-option: ${CVFIT_OPTIONS_DEFAULT:}
   allowed-origins: ${CVFIT_ALLOWED_ORIGINS:http://localhost:4200}
@@ -60,7 +68,7 @@ cvfit:
     job-plans-per-hour: ${CVFIT_RATE_JOB_PLANS_PER_HOUR:10}
     job-steps-per-hour: ${CVFIT_RATE_JOB_STEPS_PER_HOUR:300}
   power:
-    # Power my CV (spec 004): timeout of the rewrite AI call (Claude/Gemini) and max editable segments
+    # Power my CV (spec 004): timeout of the rewrite AI call (Claude/Gemini/Groq) and max editable segments
     ai-timeout-seconds: ${CVFIT_POWER_AI_TIMEOUT_SECONDS:90}
     max-segments: ${CVFIT_POWER_MAX_SEGMENTS:150}
   jobs:
