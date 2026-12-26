@@ -1,3 +1,21 @@
+server:
+  port: ${PORT:8080}
+  compression:
+    enabled: true
+    mime-types: text/html,text/css,text/javascript,application/javascript,application/json,image/svg+xml
+
+spring:
+  web:
+    resources:
+      cache:
+        # Browsers check for a newer version each time, so a deploy shows at once
+        cachecontrol:
+          no-cache: true
+
 springdoc:
   swagger-ui:
     enabled: false
+
+cvfit:
+  # Render sets RENDER_EXTERNAL_URL to the site's own address
+  allowed-origins: ${CVFIT_ALLOWED_ORIGINS:${RENDER_EXTERNAL_URL:http://localhost:4200}}
